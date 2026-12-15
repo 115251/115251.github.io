@@ -4,18 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Z的音樂庫</title>
+    <!-- 引入 Google Fonts 可愛圓體字型 (粉圓體 / 思源圓體風格) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    
     <style>
         /* 1. 整體版面與 Baby Pink 背景設定 */
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-family: 'Zen Maru Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         body {
             background-color: #F4C2C2; /* 經典 Baby Pink 粉色 */
-            color: #2c2c2c;
+            color: #3d2c2e;
             height: 100vh; /* 佔滿整個螢幕高度 */
             display: flex;
             flex-direction: column;
@@ -26,15 +31,14 @@
         header {
             margin-bottom: 24px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
         }
 
         h1 {
             font-size: 28px; /* 與 Spotify 標題相近的大小 */
-            font-weight: 700;
-            letter-spacing: -0.5px;
-            color: #1f1f1f;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            color: #2b1d1f;
         }
 
         /* 3. 剩餘介面分為四個等分空間 (2x2 網格) */
@@ -43,107 +47,66 @@
             display: grid;
             grid-template-columns: 1fr 1fr; /* 左右兩等分 */
             grid-template-rows: 1fr 1fr;    /* 上下兩等分 */
-            gap: 20px; /* 卡片之間的間距 */
-            padding-bottom: 75px; /* 預留底部播放器的空間 */
+            gap: 24px; /* 四個空間之間的間距 */
+            padding-bottom: 70px; /* 預留底部提示列的空間 */
         }
 
-        /* 4. 模仿 Spotify 風格的音樂卡片 */
+        /* 4. 驚喜包卡片設計（保留 Spotify 卡片圓角與排版感，但維持純粹粉色驚喜感） */
         .song-card {
-            background-color: rgba(255, 255, 255, 0.55); /* 半透明柔白卡片，搭配粉色背景更有質感 */
-            border-radius: 12px;
+            background-color: rgba(255, 255, 255, 0.35); /* 淡淡的柔光粉白，保留 Spotify 區塊感又不搶走 Baby Pink */
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 16px;
             display: flex;
             align-items: center;
-            overflow: hidden;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-            transition: transform 0.2s ease, background-color 0.2s ease;
-            position: relative;
+            justify-content: center;
+            box-shadow: 0 6px 16px rgba(180, 110, 120, 0.12);
+            transition: transform 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
         }
 
         .song-card:hover {
-            background-color: rgba(255, 255, 255, 0.85);
-            transform: translateY(-3px); /* 滑鼠移過去微微浮起 */
+            background-color: rgba(255, 255, 255, 0.6);
+            transform: translateY(-4px); /* 滑鼠移過去微微浮起 */
+            box-shadow: 0 10px 22px rgba(180, 110, 120, 0.2);
         }
 
-        /* 左側專輯封面縮圖（自動抓取 YouTube 影片封面） */
-        .album-cover {
-            height: 100%;
-            aspect-ratio: 1 / 1; /* 保持正方形 */
-            object-fit: cover;
-            background-color: #e0a8a8;
-        }
-
-        /* 右側文字區塊 */
-        .song-info {
-            padding: 0 24px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            flex: 1;
-        }
-
-        /* 點字連結進入 YouTube MV */
+        /* 點字連結進入 YouTube 播放 MV（可愛圓體字） */
         .song-link {
             text-decoration: none;
-            color: #191414;
-            font-size: 24px;
-            font-weight: 700;
-            margin-bottom: 8px;
+            color: #4a2c31;
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            padding: 16px 32px; /* 讓文字周圍也好點擊 */
+            border-radius: 50px;
+            transition: color 0.2s ease, transform 0.2s ease;
             display: inline-block;
-            transition: color 0.2s;
         }
 
         .song-link:hover {
-            color: #d6336c; /* 滑鼠移到字上變成深粉色 */
-            text-decoration: underline;
+            color: #d6336c; /* 滑鼠移到字上變成可愛的桃粉色 */
+            transform: scale(1.08); /* 文字微微放大 */
         }
 
-        .song-subtitle {
-            font-size: 15px;
-            color: #555555;
-            font-weight: 500;
-        }
-
-        /* 模仿 Spotify 卡片右側的綠色播放小按鈕（純視覺點綴與互動提示） */
-        .play-badge {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background-color: #1DB954; /* Spotify 經典綠 */
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-right: 24px;
-            font-size: 18px;
-            box-shadow: 0 4px 10px rgba(29, 185, 84, 0.3);
-            opacity: 0;
-            transition: opacity 0.2s ease;
-        }
-
-        .song-card:hover .play-badge {
-            opacity: 1;
-        }
-
-        /* 5. 底部模仿 Spotify 的迷你播放列 */
+        /* 5. 底部提示列（已移除右下角標籤） */
         .bottom-player {
             position: fixed;
-            bottom: 12px;
-            left: 24px;
-            right: 24px;
-            height: 60px;
-            background-color: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(10px);
-            border-radius: 10px;
+            bottom: 14px;
+            left: 32px;
+            right: 32px;
+            height: 54px;
+            background-color: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(8px);
+            border-radius: 12px;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            padding: 0 20px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-            font-size: 14px;
-            font-weight: 600;
+            padding: 0 24px;
+            box-shadow: 0 4px 12px rgba(180, 110, 120, 0.1);
+            font-size: 15px;
+            font-weight: 700;
+            color: #5c3a3e;
         }
 
-        /* 手機版自動調整成單排，避免畫面擠在一起 */
+        /* 手機版自動調整成單排 */
         @media (max-width: 768px) {
             body {
                 height: auto;
@@ -151,7 +114,7 @@
             }
             .music-grid {
                 grid-template-columns: 1fr;
-                grid-template-rows: repeat(4, 120px);
+                grid-template-rows: repeat(4, 130px);
             }
         }
     </style>
@@ -163,72 +126,50 @@
         <h1>Z的音樂庫</h1>
     </header>
 
-    <!-- 四等分歌曲區塊 -->
+    <!-- 四等分驚喜包區塊（無封面、無歌名劇透） -->
     <main class="music-grid">
         
-        <!-- 第一首 -->
-        <div class="song-card" data-song="Elvis Presley - Can't Help Falling In Love">
-            <img class="album-cover" src="https://img.youtube.com/vi/vGJTaP6anOU/hqdefault.jpg" alt="第一首封面">
-            <div class="song-info">
-                <a class="song-link" href="https://youtu.be/vGJTaP6anOU?si=tkHIgyN5lm30ZAvt" target="_blank">第一首</a>
-                <span class="song-subtitle">Elvis Presley - Can't Help Falling In Love</span>
-            </div>
-            <div class="play-badge">▶</div>
+        <!-- 第一首：Elvis Presley - Can't Help Falling In Love -->
+        <div class="song-card" data-hint="🎁 驚喜包 1 號：準備好聽歌了嗎？">
+            <a class="song-link" href="https://youtu.be/vGJTaP6anOU?si=tkHIgyN5lm30ZAvt" target="_blank">第一首</a>
         </div>
 
-        <!-- 第二首 -->
-        <div class="song-card" data-song="Hearts2Hearts - 'STYLE'">
-            <img class="album-cover" src="https://img.youtube.com/vi/n7kFRxFIPrI/hqdefault.jpg" alt="第二首封面">
-            <div class="song-info">
-                <a class="song-link" href="https://youtu.be/n7kFRxFIPrI?si=kXyoTunAVl4RFins" target="_blank">第二首</a>
-                <span class="song-subtitle">Hearts2Hearts 'STYLE'</span>
-            </div>
-            <div class="play-badge">▶</div>
+        <!-- 第二首：Hearts2Hearts 'STYLE' -->
+        <div class="song-card" data-hint="🎁 驚喜包 2 號：會是哪種曲風呢？">
+            <a class="song-link" href="https://youtu.be/n7kFRxFIPrI?si=kXyoTunAVl4RFins" target="_blank">第二首</a>
         </div>
 
-        <!-- 第三首 -->
-        <div class="song-card" data-song="Flatline - Justin Bieber">
-            <img class="album-cover" src="https://img.youtube.com/vi/YEVcnTIq1us/hqdefault.jpg" alt="第三首封面">
-            <div class="song-info">
-                <a class="song-link" href="https://youtu.be/YEVcnTIq1us?si=7lMA-OqseJNAJu5K" target="_blank">第三首</a>
-                <span class="song-subtitle">Flatline - Justin Bieber</span>
-            </div>
-            <div class="play-badge">▶</div>
+        <!-- 第三首：Flatline - Justin Bieber -->
+        <div class="song-card" data-hint="🎁 驚喜包 3 號：點擊文字揭曉神秘歌曲！">
+            <a class="song-link" href="https://youtu.be/YEVcnTIq1us?si=7lMA-OqseJNAJu5K" target="_blank">第三首</a>
         </div>
 
-        <!-- 第四首 -->
-        <div class="song-card" data-song="So Sick - Ne-Yo">
-            <img class="album-cover" src="https://img.youtube.com/vi/bVSSIO97Xvc/hqdefault.jpg" alt="第四首封面">
-            <div class="song-info">
-                <a class="song-link" href="https://youtu.be/bVSSIO97Xvc?si=KG_JLlFJ5SiMa10L" target="_blank">第四首</a>
-                <span class="song-subtitle">So Sick - Ne-Yo</span>
-            </div>
-            <div class="play-badge">▶</div>
+        <!-- 第四首：So Sick - Ne-Yo -->
+        <div class="song-card" data-hint="🎁 驚喜包 4 號：點下去就知道是什麼歌囉～">
+            <a class="song-link" href="https://youtu.be/bVSSIO97Xvc?si=KG_JLlFJ5SiMa10L" target="_blank">第四首</a>
         </div>
 
     </main>
 
-    <!-- 底部 Spotify 風格狀態列 -->
+    <!-- 底部 Spotify 風格迷你狀態列（無右下角字樣） -->
     <footer class="bottom-player">
-        <span id="now-playing">🎧 將滑鼠移到歌曲上預覽，點擊「第一首～第四首」前往 YouTube MV</span>
-        <span style="color: #1DB954;">● Spotify 風格介面</span>
+        <span id="status-text">🎀 音樂驚喜包：點擊「第一首～第四首」文字，開啟神秘 MV！</span>
     </footer>
 
     <!-- 6. JavaScript 互動區 -->
     <script>
-        // 選取所有歌曲卡片與底部文字區塊
         const cards = document.querySelectorAll('.song-card');
-        const nowPlayingText = document.getElementById('now-playing');
+        const statusText = document.getElementById('status-text');
 
-        // 類似 Python 的 for 迴圈，幫每一張卡片加上滑鼠互動效果
+        // 滑鼠移到不同區塊時，底部顯示不劇透的驚喜提示
         cards.forEach(card => {
             card.addEventListener('mouseenter', () => {
-                const songName = card.getAttribute('data-song');
-                nowPlayingText.textContent = `🎵 準備播放：${songName}`;
+                const hint = card.getAttribute('data-hint');
+                statusText.textContent = hint;
             });
 
             card.addEventListener('mouseleave', () => {
-                nowPlayingText.textContent = `🎧 將滑鼠移到歌曲上預覽，點擊「第一首～第四首」前往 YouTube MV`;
+                statusText.textContent = '🎀 音樂驚喜包：點擊「第一首～第四首」文字，開啟神秘 MV！';
             });
         });
     </script>
