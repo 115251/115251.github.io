@@ -17,15 +17,16 @@
             --bg-color: #F4C2C2;              /* 經典 Baby Pink 背景 */
             --text-color: #3d2c2e;
             --title-color: #2b1d1f;
-            --card-bg: rgba(255, 255, 255, 0.45);
-            --card-border: rgba(255, 255, 255, 0.75);
-            --card-back-bg: rgba(255, 240, 243, 0.96);
+            --card-bg: rgba(255, 255, 255, 0.48);
+            --card-border: rgba(255, 255, 255, 0.8);
+            --card-back-bg: rgba(255, 240, 243, 0.97);
             --accent-color: #d6336c;
-            --bar-bg: rgba(255, 255, 255, 0.78);
-            --btn-bg: rgba(255, 255, 255, 0.75);
-            --particle-color: rgba(255, 255, 255, 0.75);
-            --shadow-color: rgba(180, 110, 120, 0.16);
-            --quiz-bg: rgba(255, 255, 255, 0.65);
+            --bar-bg: rgba(255, 255, 255, 0.82);
+            --btn-bg: rgba(255, 255, 255, 0.78);
+            --particle-color: rgba(255, 255, 255, 0.78);
+            --shadow-color: rgba(180, 110, 120, 0.18);
+            --quiz-bg: rgba(255, 255, 255, 0.68);
+            --input-bg: rgba(255, 255, 255, 0.9);
         }
 
         /* Spotify 經典暗黑粉模式 */
@@ -37,11 +38,12 @@
             --card-border: #ff85a1;
             --card-back-bg: #261920;
             --accent-color: #ff6b9d;
-            --bar-bg: rgba(30, 20, 25, 0.92);
+            --bar-bg: rgba(30, 20, 25, 0.94);
             --btn-bg: #2b1f24;
             --particle-color: rgba(255, 133, 161, 0.35);
             --shadow-color: rgba(0, 0, 0, 0.45);
             --quiz-bg: rgba(255, 255, 255, 0.08);
+            --input-bg: #1a1216;
         }
 
         /* ==========================================
@@ -58,11 +60,11 @@
             background-color: var(--bg-color);
             color: var(--text-color);
             min-height: 100vh;
-            height: 100vh;
             display: flex;
             flex-direction: column;
-            padding: 24px 32px;
-            overflow: hidden;
+            padding: 24px 32px 100px;
+            overflow-x: hidden;
+            overflow-y: auto;
             position: relative;
             transition: background-color 0.35s ease, color 0.35s ease;
             /* 粉色愛心滑鼠游標 */
@@ -94,16 +96,40 @@
             100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
         }
 
+        /* 開獎愛心／彩帶噴發粒子 */
+        .burst-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 50;
+            font-size: 24px;
+            animation: burstOut 1.4s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+            user-select: none;
+        }
+
+        @keyframes burstOut {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+            }
+            70% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25) rotate(var(--rot));
+            }
+        }
+
         /* ==========================================
            3. 上方標題與功能按鈕列
         ========================================== */
         header {
-            margin-bottom: 20px;
+            margin-bottom: 24px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 14px;
             position: relative;
             z-index: 2;
         }
@@ -115,11 +141,33 @@
             flex-wrap: wrap;
         }
 
+        .title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
         h1 {
-            font-size: 28px;
+            font-size: 30px;
             font-weight: 900;
             letter-spacing: 0.5px;
             color: var(--title-color);
+            line-height: 1.1;
+        }
+
+        .greeting-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent-color);
+            background-color: var(--btn-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 50px;
+            padding: 3px 12px;
+            width: fit-content;
+            box-shadow: 0 2px 8px var(--shadow-color);
         }
 
         .pill-btn {
@@ -133,6 +181,7 @@
             cursor: pointer;
             box-shadow: 0 4px 10px var(--shadow-color);
             transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+            white-space: nowrap;
         }
 
         .pill-btn:hover {
@@ -146,25 +195,21 @@
         }
 
         /* ==========================================
-           4. 四等分驚喜包網格 (2x2) 與翻牌效果
+           4. 驚喜包響應式網格與 3D 翻牌效果
         ========================================== */
         .music-grid {
-            flex: 1;
-            min-height: 0;
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            grid-template-rows: 1fr 1fr;
-            gap: 22px;
-            padding-bottom: 72px;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 20px;
             position: relative;
             z-index: 1;
+            width: 100%;
         }
 
         .card-container {
             perspective: 1000px;
             width: 100%;
-            height: 100%;
-            min-height: 150px;
+            height: 200px;
         }
 
         .song-card {
@@ -182,8 +227,27 @@
 
         .song-card.is-lucky .card-front {
             border-color: var(--accent-color);
-            box-shadow: 0 0 24px rgba(214, 51, 108, 0.6);
-            transform: scale(1.02);
+            box-shadow: 0 0 26px rgba(214, 51, 108, 0.72);
+            transform: scale(1.03);
+        }
+
+        /* 「你絕對會喜歡的」特別閃亮卡片 */
+        .song-card.is-special .card-front {
+            border: 2.5px dashed var(--accent-color);
+            box-shadow: 0 6px 20px rgba(214, 51, 108, 0.28);
+        }
+
+        .special-badge {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            font-size: 11px;
+            font-weight: 900;
+            background-color: var(--accent-color);
+            color: #fff;
+            padding: 2px 10px;
+            border-radius: 50px;
+            letter-spacing: 0.5px;
         }
 
         .card-face {
@@ -193,7 +257,7 @@
             height: 100%;
             backface-visibility: hidden;
             -webkit-backface-visibility: hidden;
-            border-radius: 16px;
+            border-radius: 18px;
             border: 2px solid var(--card-border);
             box-shadow: 0 6px 16px var(--shadow-color);
             display: flex;
@@ -202,15 +266,16 @@
             justify-content: center;
             padding: 16px;
             text-align: center;
-            transition: background-color 0.25s ease, box-shadow 0.25s ease;
+            transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
         }
 
         .card-front {
             background-color: var(--card-bg);
+            backdrop-filter: blur(4px);
         }
 
         .card-front:hover {
-            box-shadow: 0 10px 22px var(--shadow-color);
+            box-shadow: 0 10px 24px var(--shadow-color);
         }
 
         .card-back {
@@ -219,7 +284,7 @@
         }
 
         .cute-icon {
-            font-size: 32px;
+            font-size: 34px;
             margin-bottom: 6px;
             display: inline-block;
             transition: transform 0.3s ease;
@@ -237,10 +302,10 @@
         .song-link {
             text-decoration: none;
             color: var(--title-color);
-            font-size: 32px;
+            font-size: 24px;
             font-weight: 900;
-            letter-spacing: 2px;
-            padding: 6px 18px;
+            letter-spacing: 1px;
+            padding: 4px 14px;
             border-radius: 50px;
             transition: color 0.2s ease, transform 0.2s ease;
             display: inline-block;
@@ -248,20 +313,25 @@
 
         .song-link:hover {
             color: var(--accent-color);
-            transform: scale(1.08);
+            transform: scale(1.06);
+        }
+
+        .song-card.is-special .song-link {
+            font-size: 20px;
+            color: var(--accent-color);
         }
 
         .flip-hint {
-            font-size: 12px;
+            font-size: 11px;
             margin-top: 6px;
             opacity: 0.75;
         }
 
         .secret-quote {
-            font-size: 16px;
+            font-size: 14px;
             font-weight: 700;
             line-height: 1.5;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             color: var(--text-color);
         }
 
@@ -269,16 +339,16 @@
             text-decoration: none;
             background-color: var(--accent-color);
             color: #ffffff;
-            padding: 10px 22px;
+            padding: 8px 18px;
             border-radius: 50px;
-            font-size: 15px;
+            font-size: 13px;
             font-weight: 700;
             box-shadow: 0 4px 12px rgba(214, 51, 108, 0.35);
             transition: transform 0.2s ease;
         }
 
         .mv-btn:hover {
-            transform: scale(1.08);
+            transform: scale(1.07);
         }
 
         /* ==========================================
@@ -289,27 +359,28 @@
             bottom: 14px;
             left: 32px;
             right: 32px;
-            height: 54px;
+            min-height: 54px;
             background-color: var(--bar-bg);
-            backdrop-filter: blur(8px);
-            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1.5px solid var(--card-border);
+            border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 0 22px;
-            box-shadow: 0 4px 12px var(--shadow-color);
+            padding: 8px 22px;
+            box-shadow: 0 4px 14px var(--shadow-color);
             font-size: 14px;
             font-weight: 700;
             color: var(--text-color);
-            z-index: 3;
+            z-index: 5;
         }
 
         .secret-btn {
             background: transparent;
             border: 1.5px dashed var(--card-border);
             color: var(--text-color);
-            opacity: 0.65;
+            opacity: 0.7;
             font-size: 12px;
             font-weight: 700;
             padding: 5px 12px;
@@ -326,16 +397,17 @@
         }
 
         /* ==========================================
-           6. 彈窗共用樣式（彩蛋 + 關於 Z）
+           6. 彈窗共用樣式（彩蛋 + 關於 Z + 匿名點歌箱）
         ========================================== */
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.45);
+            background: rgba(0, 0, 0, 0.48);
+            backdrop-filter: blur(3px);
             display: none;
             align-items: center;
             justify-content: center;
-            z-index: 20;
+            z-index: 30;
             padding: 16px;
         }
 
@@ -348,17 +420,17 @@
             color: var(--text-color);
             border: 3px solid var(--card-border);
             border-radius: 22px;
-            padding: 26px 28px;
+            padding: 26px 26px;
             width: 100%;
-            max-width: 360px;
+            max-width: 380px;
             max-height: 88vh;
             overflow-y: auto;
             text-align: center;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
         }
 
-        .about-box {
-            max-width: 460px;
+        .about-box, .request-box {
+            max-width: 520px;
             text-align: left;
         }
 
@@ -372,14 +444,14 @@
         .modal-box p {
             font-size: 15px;
             line-height: 1.6;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
 
         /* 關於 Z 頭貼與個人檔案區 */
         .avatar-row {
             text-align: center;
             font-size: 38px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             letter-spacing: 6px;
         }
 
@@ -398,7 +470,7 @@
             flex-wrap: wrap;
             gap: 8px;
             justify-content: center;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
         }
 
         .profile-tag {
@@ -410,15 +482,66 @@
             font-weight: 700;
         }
 
+        .mini-profile-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .mini-card {
+            background-color: var(--quiz-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 14px;
+            padding: 10px 12px;
+        }
+
+        .mini-card-label {
+            font-size: 12px;
+            font-weight: 900;
+            color: var(--accent-color);
+            margin-bottom: 4px;
+        }
+
+        .mini-card-value {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+
         /* 二選一快問快答區 */
+        .quiz-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-top: 2px dashed var(--card-border);
+            padding-top: 14px;
+            margin-bottom: 12px;
+        }
+
         .quiz-title {
             font-size: 16px;
             font-weight: 900;
             color: var(--accent-color);
-            margin-bottom: 12px;
-            text-align: center;
-            border-top: 2px dashed var(--card-border);
-            padding-top: 14px;
+        }
+
+        .small-btn {
+            background-color: var(--btn-bg);
+            color: var(--text-color);
+            border: 1.5px solid var(--card-border);
+            border-radius: 50px;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, color 0.15s ease;
+        }
+
+        .small-btn:hover {
+            transform: scale(1.05);
+            color: var(--accent-color);
         }
 
         .quiz-item {
@@ -448,7 +571,7 @@
         }
 
         .quiz-btn:hover {
-            transform: scale(1.03);
+            transform: scale(1.02);
             border-color: var(--accent-color);
         }
 
@@ -459,7 +582,7 @@
         }
 
         .quiz-btn.is-wrong {
-            opacity: 0.5;
+            opacity: 0.45;
         }
 
         .quiz-vs {
@@ -475,10 +598,133 @@
             color: var(--accent-color);
             display: none;
             text-align: center;
+            line-height: 1.4;
         }
 
         .quiz-reply.show {
             display: block;
+        }
+
+        /* 匿名點歌箱表單與列表 */
+        .request-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .request-input, .request-textarea {
+            width: 100%;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border: 1.5px solid var(--card-border);
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 14px;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .request-input:focus, .request-textarea:focus {
+            border-color: var(--accent-color);
+        }
+
+        .request-textarea {
+            resize: vertical;
+            min-height: 64px;
+        }
+
+        .submit-btn {
+            background-color: var(--accent-color);
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(214, 51, 108, 0.35);
+            transition: transform 0.15s ease;
+        }
+
+        .submit-btn:hover {
+            transform: scale(1.03);
+        }
+
+        .request-list-title {
+            font-size: 14px;
+            font-weight: 900;
+            color: var(--accent-color);
+            margin-bottom: 8px;
+            border-top: 2px dashed var(--card-border);
+            padding-top: 12px;
+        }
+
+        .request-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .request-item {
+            background-color: var(--quiz-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .request-item-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .request-song {
+            font-size: 14px;
+            font-weight: 900;
+            color: var(--title-color);
+            word-break: break-word;
+        }
+
+        .request-meta {
+            font-size: 11px;
+            opacity: 0.75;
+            margin-top: 2px;
+        }
+
+        .request-note {
+            font-size: 12px;
+            margin-top: 4px;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--accent-color);
+            font-size: 15px;
+            font-weight: 900;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 50%;
+            transition: background-color 0.2s ease;
+        }
+
+        .delete-btn:hover {
+            background-color: rgba(214, 51, 108, 0.15);
+        }
+
+        .empty-state {
+            text-align: center;
+            font-size: 13px;
+            opacity: 0.7;
+            padding: 16px 8px;
         }
 
         .modal-footer {
@@ -487,27 +733,26 @@
         }
 
         /* ==========================================
-           7. 手機版響應式排版（自動改為單排）
+           7. 手機版響應式排版
         ========================================== */
-        @media (max-width: 768px) {
+        @media (max-width: 640px) {
             body {
-                height: auto;
-                min-height: 100vh;
-                overflow-y: auto;
-                padding: 18px 16px;
+                padding: 18px 16px 104px;
             }
             .music-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 14px;
+            }
+            .card-container {
+                height: 185px;
+            }
+            .mini-profile-grid {
                 grid-template-columns: 1fr;
-                grid-template-rows: repeat(4, 180px);
-                gap: 16px;
-                padding-bottom: 86px;
             }
             .bottom-player {
                 left: 16px;
                 right: 16px;
-                height: auto;
-                min-height: 54px;
-                padding: 10px 14px;
+                padding: 8px 14px;
                 font-size: 12px;
             }
         }
@@ -521,87 +766,29 @@
     <!-- 上方標題與功能列 -->
     <header>
         <div class="header-left">
-            <h1>Z的音樂庫</h1>
+            <div class="title-group">
+                <h1>Z的音樂庫</h1>
+                <span class="greeting-badge" id="greeting-badge">🎀 歡迎光臨 Z 的音樂盲盒</span>
+            </div>
             <button class="pill-btn" id="random-btn">🎲 命運隨機抽！</button>
         </div>
         <div class="header-right">
+            <button class="pill-btn" id="request-btn">💌 匿名點歌箱</button>
             <button class="pill-btn" id="about-btn">💗 關於 Z</button>
             <button class="pill-btn" id="theme-btn">🌙 暗黑粉模式</button>
         </div>
     </header>
 
-    <!-- 中間 2x2 四等分驚喜包區塊 -->
-    <main class="music-grid">
-
-        <!-- 第一首 -->
-        <div class="card-container">
-            <div class="song-card" data-number="一">
-                <div class="card-face card-front">
-                    <span class="cute-icon">💿</span>
-                    <a class="song-link" href="https://youtu.be/vGJTaP6anOU?si=tkHIgyN5lm30ZAvt" target="_blank" rel="noopener noreferrer">第一首</a>
-                    <span class="flip-hint">點卡片翻面看小提示 / 點字直接聽</span>
-                </div>
-                <div class="card-face card-back">
-                    <p class="secret-quote">「像走進舊電影一樣溫柔，聽到前奏就會忍不住微笑。」</p>
-                    <a class="mv-btn" href="https://youtu.be/vGJTaP6anOU?si=tkHIgyN5lm30ZAvt" target="_blank" rel="noopener noreferrer">▶ 前往 YouTube 聽 MV</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- 第二首 -->
-        <div class="card-container">
-            <div class="song-card" data-number="二">
-                <div class="card-face card-front">
-                    <span class="cute-icon">💖</span>
-                    <a class="song-link" href="https://youtu.be/n7kFRxFIPrI?si=kXyoTunAVl4RFins" target="_blank" rel="noopener noreferrer">第二首</a>
-                    <span class="flip-hint">點卡片翻面看小提示 / 點字直接聽</span>
-                </div>
-                <div class="card-face card-back">
-                    <p class="secret-quote">「心情需要充飽電的時候，就點開這首跟著一起搖擺！」</p>
-                    <a class="mv-btn" href="https://youtu.be/n7kFRxFIPrI?si=kXyoTunAVl4RFins" target="_blank" rel="noopener noreferrer">▶ 前往 YouTube 聽 MV</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- 第三首 -->
-        <div class="card-container">
-            <div class="song-card" data-number="三">
-                <div class="card-face card-front">
-                    <span class="cute-icon">🎵</span>
-                    <a class="song-link" href="https://youtu.be/YEVcnTIq1us?si=7lMA-OqseJNAJu5K" target="_blank" rel="noopener noreferrer">第三首</a>
-                    <span class="flip-hint">點卡片翻面看小提示 / 點字直接聽</span>
-                </div>
-                <div class="card-face card-back">
-                    <p class="secret-quote">「戴上耳機放空剛剛好，適合安靜沉澱情緒的晚上。」</p>
-                    <a class="mv-btn" href="https://youtu.be/YEVcnTIq1us?si=7lMA-OqseJNAJu5K" target="_blank" rel="noopener noreferrer">▶ 前往 YouTube 聽 MV</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- 第四首 -->
-        <div class="card-container">
-            <div class="song-card" data-number="四">
-                <div class="card-face card-front">
-                    <span class="cute-icon">✨</span>
-                    <a class="song-link" href="https://youtu.be/bVSSIO97Xvc?si=KG_JLlFJ5SiMa10L" target="_blank" rel="noopener noreferrer">第四首</a>
-                    <span class="flip-hint">點卡片翻面看小提示 / 點字直接聽</span>
-                </div>
-                <div class="card-face card-back">
-                    <p class="secret-quote">「百聽不膩的經典旋律，不知道要聽什麼時選這首準沒錯～」</p>
-                    <a class="mv-btn" href="https://youtu.be/bVSSIO97Xvc?si=KG_JLlFJ5SiMa10L" target="_blank" rel="noopener noreferrer">▶ 前往 YouTube 聽 MV</a>
-                </div>
-            </div>
-        </div>
-
-    </main>
+    <!-- 中間 30 首驚喜包卡片網格（由 JavaScript 動態產生） -->
+    <main class="music-grid" id="music-grid"></main>
 
     <!-- 底部狀態列與隱藏彩蛋按鈕 -->
     <footer class="bottom-player">
-        <span id="mood-text">🎀 本週心情語錄：這四首歌是陪我度過不同心情的私藏驚喜包～</span>
+        <span id="mood-text">🎀 本週心情語錄：這 30 首歌是陪我度過不同心情的私藏驚喜包～</span>
         <button class="secret-btn" id="secret-btn">千萬別按</button>
     </footer>
 
-    <!-- 「關於 Z」彈窗（個人檔案 + 二選一快問快答） -->
+    <!-- 「💗 關於 Z」彈窗（個人檔案 + 隨機 4 題二選一） -->
     <div class="modal-overlay" id="about-modal">
         <div class="modal-box about-box">
             <div class="avatar-row">
@@ -616,50 +803,55 @@
                 <span class="profile-tag">🎶 曲風：R&amp;B、Pop</span>
             </div>
 
-            <div class="quiz-title">✨ Z 的音樂二選一快問快答</div>
-
-            <!-- 第 1 題 -->
-            <div class="quiz-item" data-answer="1" data-reason="深夜聽歌：很有氛圍感 ✨">
-                <div class="quiz-options">
-                    <button class="quiz-btn" data-choice="0">早起聽歌</button>
-                    <span class="quiz-vs">VS</span>
-                    <button class="quiz-btn" data-choice="1">深夜聽歌</button>
+            <div class="mini-profile-grid">
+                <div class="mini-card">
+                    <div class="mini-card-label">✨ 除了聽歌還喜歡做什麼</div>
+                    <div class="mini-card-value">睡覺、跳舞、研究化妝、穿搭</div>
                 </div>
-                <div class="quiz-reply"></div>
+                <div class="mini-card">
+                    <div class="mini-card-label">🔋 手機電量剩多少會焦慮</div>
+                    <div class="mini-card-value">40%，因為我都會忘記帶行充出門</div>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-card-label">💗 聽到超喜歡的歌會做什麼</div>
+                    <div class="mini-card-value">立刻按愛心、在心裡辦小型演唱會、假裝自己在拍 MV</div>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-card-label">📍 最常出沒的聽歌地點</div>
+                    <div class="mini-card-value">床上滾來滾去時、發呆時、書桌前、化妝跟保養時</div>
+                </div>
             </div>
 
-            <!-- 第 2 題 -->
-            <div class="quiz-item" data-answer="0" data-reason="看重旋律：反正我大部分都聽不懂歌詞笑死">
-                <div class="quiz-options">
-                    <button class="quiz-btn" data-choice="0">看重旋律</button>
-                    <span class="quiz-vs">VS</span>
-                    <button class="quiz-btn" data-choice="1">看重歌詞</button>
-                </div>
-                <div class="quiz-reply"></div>
+            <div class="quiz-header">
+                <div class="quiz-title">✨ Z 的音樂二選一快問快答</div>
+                <button class="small-btn" id="shuffle-quiz-btn">🔄 換一批題目</button>
             </div>
-
-            <!-- 第 3 題 -->
-            <div class="quiz-item" data-answer="0" data-reason="單曲循環到膩：因為我是專一的小女森">
-                <div class="quiz-options">
-                    <button class="quiz-btn" data-choice="0">單曲循環到膩</button>
-                    <span class="quiz-vs">VS</span>
-                    <button class="quiz-btn" data-choice="1">隨機播放驚喜包</button>
-                </div>
-                <div class="quiz-reply"></div>
-            </div>
-
-            <!-- 第 4 題 -->
-            <div class="quiz-item" data-answer="0" data-reason="戴耳機獨享：分享我會害羞啦">
-                <div class="quiz-options">
-                    <button class="quiz-btn" data-choice="0">戴耳機獨享</button>
-                    <span class="quiz-vs">VS</span>
-                    <button class="quiz-btn" data-choice="1">放出來一起聽</button>
-                </div>
-                <div class="quiz-reply"></div>
-            </div>
+            <div id="quiz-container"></div>
 
             <div class="modal-footer">
                 <button class="pill-btn" id="close-about">關閉小檔案 💗</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 「💌 匿名點歌箱」彈窗（localStorage 暫存） -->
+    <div class="modal-overlay" id="request-modal">
+        <div class="modal-box request-box">
+            <h2>💌 匿名點歌箱</h2>
+            <p style="text-align:center; font-size:13px; margin-bottom:14px;">有什麼私藏好歌想推薦給 Z 嗎？留言會儲存在你的瀏覽器裡，重整也不會消失喔！</p>
+
+            <form class="request-form" id="request-form">
+                <input type="text" class="request-input" id="req-nickname" placeholder="你的暱稱（選填，預設：神秘聽眾）" maxlength="20">
+                <input type="text" class="request-input" id="req-song" placeholder="推薦的歌名 / 歌手（必填）" required maxlength="60">
+                <textarea class="request-textarea" id="req-note" placeholder="想對 Z 說的一句話（選填）" maxlength="120"></textarea>
+                <button type="submit" class="submit-btn">✨ 送出推薦歌單</button>
+            </form>
+
+            <div class="request-list-title">🎶 已收到的推薦歌單</div>
+            <div class="request-list" id="request-list"></div>
+
+            <div class="modal-footer">
+                <button class="pill-btn" id="close-request">關閉點歌箱 💗</button>
             </div>
         </div>
     </div>
@@ -668,7 +860,7 @@
     <div class="modal-overlay" id="secret-modal">
         <div class="modal-box">
             <h2>🎉 恭喜你找到彩蛋！</h2>
-            <p id="secret-message" style="white-space: pre-line; text-align: center;">今天的幸運歌是第一首～</p>
+            <p id="secret-message" style="white-space: pre-line; text-align: center;"></p>
             <button class="pill-btn" id="close-modal">收下好運 💗</button>
         </div>
     </div>
@@ -676,22 +868,144 @@
     <!-- JavaScript 互動功能區 -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const cards = document.querySelectorAll('.song-card');
+            // ==========================================
+            // 1. 30 首驚喜包歌單資料
+            // ==========================================
+            const songs = [
+                { label: '第 1 首', url: 'https://youtu.be/vGJTaP6anOU?si=tkHIgyN5lm30ZAvt', quote: '「像走進舊電影一樣溫柔，聽到前奏就會忍不住微笑。」', icon: '💿' },
+                { label: '第 2 首', url: 'https://youtu.be/n7kFRxFIPrI?si=kXyoTunAVl4RFins', quote: '「心情需要充飽電的時候，就點開這首跟著一起搖擺！」', icon: '💖' },
+                { label: '第 3 首', url: 'https://youtu.be/YEVcnTIq1us?si=7lMA-OqseJNAJu5K', quote: '「戴上耳機放空剛剛好，適合安靜沉澱情緒的晚上。」', icon: '🎵' },
+                { label: '第 4 首', url: 'https://youtu.be/bVSSIO97Xvc?si=KG_JLlFJ5SiMa10L', quote: '「百聽不膩的經典旋律，不知道要聽什麼時選這首準沒錯～」', icon: '✨' },
+                { label: '你絕對會喜歡的', url: 'https://youtu.be/dQw4w9WgXcQ?si=p5FeOOmcksvISFCO', quote: '「真心不騙，這首你絕對會喜歡，快點下去就對了 🤭」', icon: '🎁', special: true },
+                { label: '第 6 首', url: 'https://youtu.be/QLCpqdqeoII?si=0wuDXZYjW6MoTjk6', quote: '「深夜開降噪必聽，氛圍感直接拉滿。」', icon: '🎧' },
+                { label: '第 7 首', url: 'https://youtu.be/qnD1hwjR3WU?si=Tkl8HxGUMjVyi1z_', quote: '「節奏超有魅力，忍不住會跟著點頭的歌。」', icon: '💗' },
+                { label: '第 8 首', url: 'https://youtu.be/J3UjJ4wKLkg?si=O27LOtv2X_79PB1N', quote: '「經典 R&B 旋律，副歌一出來就想跟著唱。」', icon: '🎀' },
+                { label: '第 9 首', url: 'https://youtu.be/uelHwf8o7_U?si=KtUptkbt00ujaWGd', quote: '「情緒張力爆棚的合唱神曲，回憶殺滿點。」', icon: '🔥' },
+                { label: '第 10 首', url: 'https://youtu.be/Yg9KJW2Zi3c?si=sDLlZEpIADxy2kRp', quote: '「溫柔又有力量的經典，越聽越有感覺。」', icon: '🌸' },
+                { label: '第 11 首', url: 'https://youtu.be/6TlPWUsgdR4?si=DRMuR9JLhnKtvhpS', quote: '「暗黑又迷人的氛圍，晚上放空超適合。」', icon: '🖤' },
+                { label: '第 12 首', url: 'https://youtu.be/BwGu2FqLkgM?si=qYElXhd_0KLtUoxU', quote: '「帶點故事感的旋律，很適合戴耳機獨享。」', icon: '🌙' },
+                { label: '第 13 首', url: 'https://youtu.be/9ep1pjnt2nI?si=JbWbh6KKF-rALzBG', quote: '「前奏一下就回到過去，下雨天聽超有感。」', icon: '🌧️' },
+                { label: '第 14 首', url: 'https://youtu.be/DTtb9rt1tnk?si=zMAXGZ6eEL2NLUD1', quote: '「經典流行搖滾，聽到忍不住想跟著搖擺。」', icon: '🎸' },
+                { label: '第 15 首', url: 'https://youtu.be/APe922QQTN0?si=WFLrZ-kDpFH8lnPW', quote: '「青春回憶殺！副歌超適合在心裡大吼。」', icon: '💫' },
+                { label: '第 16 首', url: 'https://youtu.be/Wg92RrNhB8s?si=TtCIbDk--4QOo26b', quote: '「清澈又抓耳的高音，循環播放都不會膩。」', icon: '☁️' },
+                { label: '第 17 首', url: 'https://youtu.be/tcYodQoapMg?si=H4ZNXl1xvMWfiS32', quote: '「微醺 R&B 感滿滿，輕快又有點慵懶。」', icon: '🫧' },
+                { label: '第 18 首', url: 'https://youtu.be/51zjlMhdSTE?si=qApSeiVSgnLe_yYx', quote: '「像喝了冰拿鐵一樣清醒可愛的節奏！」', icon: '☕' },
+                { label: '第 19 首', url: 'https://youtu.be/ECVA6FvhdEE?si=bUUTj0-n0f1eYB7u', quote: '「俏皮又輕鬆，化妝穿搭時放這首剛剛好。」', icon: '💄' },
+                { label: '第 20 首', url: 'https://youtu.be/FzVR_fymZw4?si=D5ckInmGljzUFuxJ', quote: '「溫柔木吉他伴奏，適合安靜待在房間裡聽。」', icon: '🎶' },
+                { label: '第 21 首', url: 'https://youtu.be/egvkZiONRwE?si=ygWIxaUPFAqoL5ML', quote: '「情緒很細膩的一首，閉眼純聽超有畫面。」', icon: '🌷' },
+                { label: '第 22 首', url: 'https://youtu.be/z9ifbheDGFM?si=e8jQ633BwB4iX6N1', quote: '「氛圍感滿分的微醺旋律，越聽越順耳。」', icon: '🍷' },
+                { label: '第 23 首', url: 'https://youtu.be/F7sGJVUrkjQ?si=YFbNrrM-eIbI0n8H', quote: '「活力滿滿的新鮮節奏，一秒切換好心情。」', icon: '⚡' },
+                { label: '第 24 首', url: 'https://youtu.be/rJ0D1GbDq1Q?si=r97jk_QcDFZPFtOK', quote: '「超耐聽的經典愛歌，前奏一下就知道是它。」', icon: '💕' },
+                { label: '第 25 首', url: 'https://youtu.be/Kr4EQDVETuA?si=fu8FXBx1I968QQ9l', quote: '「傳奇級神曲！邊走邊聽小心真的踏步。」', icon: '🕺' },
+                { label: '第 26 首', url: 'https://youtu.be/_mMyPJSx8RU?si=HP5ukG-RDfAxMLPr', quote: '「節奏帥到不行，忍不住在心裡開演唱會。」', icon: '🎤' },
+                { label: '第 27 首', url: 'https://youtu.be/v16qZcBllUU?si=D_gzoxUQ-lxUACDp', quote: '「經典流行節拍，心情悶的時候點開就對了。」', icon: '🎧' },
+                { label: '第 28 首', url: 'https://youtu.be/xfWqVAlaVuw?si=kBQSc07cEQBiiTAJ', quote: '「超溫柔又讓人鼻酸的 R&B 經典。」', icon: '🥺' },
+                { label: '第 29 首', url: 'https://youtu.be/-r85WmKI9Uo?si=vNy6FjgLFynQRGiT', quote: '「旋律一出來就是滿滿時代感與回憶。」', icon: '📼' },
+                { label: '第 30 首', url: 'https://youtu.be/VtkY7LsCSy8?si=Ujb2qTBC6igtk7Ih', quote: '「經典合唱小品，聽起來很舒服很放鬆。」', icon: '🧸' }
+            ];
+
+            // ==========================================
+            // 2. 15 題二選一題庫資料
+            // ==========================================
+            const quizBank = [
+                { a: '早起聽歌', b: '深夜聽歌', answer: 1, reason: '深夜聽歌：很有氛圍感 ✨' },
+                { a: '看重旋律', b: '看重歌詞', answer: 0, reason: '看重旋律：反正我大部分都聽不懂歌詞笑死' },
+                { a: '單曲循環到膩', b: '隨機播放驚喜包', answer: 0, reason: '單曲循環到膩：因為我是專一的小女森' },
+                { a: '戴耳機獨享', b: '放出來一起聽', answer: 0, reason: '戴耳機獨享：分享我會害羞啦' },
+                { a: '有前奏的歌', b: '一開口就直接進副歌', answer: 0, reason: '有前奏的歌：能慢慢進入音樂的世界' },
+                { a: '純音樂 / 輕音樂', b: '有人聲的歌', answer: 1, reason: '有人聲的歌：有時候看歌詞能有心情上的體悟，我喜歡這種感覺' },
+                { a: '戴耳機開到超大聲', b: '剛剛好能聽到就好', answer: 0, reason: '戴耳機開到超大聲：逃離世界的感覺' },
+                { a: '看 MV 配歌', b: '閉眼睛純聽', answer: 1, reason: '閉眼睛純聽：更能體會其中' },
+                { a: '新歌派', b: '經典老歌派', answer: 1, reason: '經典老歌派：回憶殺最頂的' },
+                { a: '讀書 / 做報告一定要聽歌', b: '需要完全安靜', answer: 1, reason: '需要完全安靜：我怕聽一聽開始唱或跳舞啊 ( 笑' },
+                { a: '下雨天適合聽悲歌', b: '適合聽輕快可愛的歌', answer: 0, reason: '聽悲歌：下雨就是要躺在被窩裡聽難過的歌 !' },
+                { a: '有線耳機', b: '無線藍牙萬歲', answer: 0, reason: '有線的：其實我沒有有線耳機哭哭，但有線很時尚啊 ! 而且不容易搞丟' },
+                { a: '邊走邊聽會踏步 / 對嘴', b: '表面超冷靜內心開趴', answer: 0, reason: '對嘴：其實我還會唱出來 ( 恥' },
+                { a: '挖到寶藏冷門歌藏起來獨享', b: '瘋狂推坑給朋友', answer: 0, reason: '挖到寶藏冷門歌會藏起來獨享：如果朋友不喜歡的話我會難過啊' },
+                { a: '副歌超洗腦的歌', b: '整首很耐聽、越聽越順', answer: 1, reason: '整首很耐聽、越聽越順的歌：單純不太喜歡洗腦歌' }
+            ];
+
+            // DOM 元素參考
+            const musicGrid = document.getElementById('music-grid');
+            const greetingBadge = document.getElementById('greeting-badge');
             const randomBtn = document.getElementById('random-btn');
             const themeBtn = document.getElementById('theme-btn');
             const aboutBtn = document.getElementById('about-btn');
             const aboutModal = document.getElementById('about-modal');
             const closeAbout = document.getElementById('close-about');
+            const shuffleQuizBtn = document.getElementById('shuffle-quiz-btn');
+            const quizContainer = document.getElementById('quiz-container');
+            const requestBtn = document.getElementById('request-btn');
+            const requestModal = document.getElementById('request-modal');
+            const closeRequest = document.getElementById('close-request');
+            const requestForm = document.getElementById('request-form');
+            const requestList = document.getElementById('request-list');
             const secretBtn = document.getElementById('secret-btn');
             const secretModal = document.getElementById('secret-modal');
             const secretMessage = document.getElementById('secret-message');
             const closeModal = document.getElementById('close-modal');
             const moodText = document.getElementById('mood-text');
 
-            // 1. 產生背景飄動的音符與星星
+            // ==========================================
+            // 3. 時間自動問候語
+            // ==========================================
+            function updateGreeting() {
+                const hour = new Date().getHours();
+                if (hour >= 5 && hour < 12) {
+                    greetingBadge.textContent = '☀️ 早安！開啟你的晨間音樂盲盒';
+                } else if (hour >= 12 && hour < 18) {
+                    greetingBadge.textContent = '🌤️ 午安！戴上耳機放空一下吧';
+                } else if (hour >= 18 && hour < 23) {
+                    greetingBadge.textContent = '🌆 晚安！今晚想聽哪一首呢？';
+                } else {
+                    greetingBadge.textContent = '🌙 深夜聽歌模式：戴上耳機，開降噪 (?)';
+                }
+            }
+            updateGreeting();
+
+            // ==========================================
+            // 4. 動態建立 30 張驚喜包卡片
+            // ==========================================
+            songs.forEach((song) => {
+                const container = document.createElement('div');
+                container.className = 'card-container';
+
+                const specialBadge = song.special ? '<span class="special-badge">特別推薦 ✨</span>' : '';
+                const specialClass = song.special ? ' is-special' : '';
+
+                container.innerHTML = `
+                    <div class="song-card${specialClass}" data-label="${song.label}">
+                        <div class="card-face card-front">
+                            ${specialBadge}
+                            <span class="cute-icon">${song.icon}</span>
+                            <a class="song-link" href="${song.url}" target="_blank" rel="noopener noreferrer">${song.label}</a>
+                            <span class="flip-hint">點卡片翻面看小提示 / 點字直接聽</span>
+                        </div>
+                        <div class="card-face card-back">
+                            <p class="secret-quote">${song.quote}</p>
+                            <a class="mv-btn" href="${song.url}" target="_blank" rel="noopener noreferrer">▶ 前往 YouTube 聽 MV</a>
+                        </div>
+                    </div>
+                `;
+                musicGrid.appendChild(container);
+            });
+
+            const cards = document.querySelectorAll('.song-card');
+
+            // 點卡片空白處翻面（點到連結就直接另開分頁去 YouTube）
+            cards.forEach(card => {
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('a')) return;
+                    card.classList.toggle('is-flipped');
+                });
+            });
+
+            // ==========================================
+            // 5. 背景飄動音符與星星
+            // ==========================================
             const particlesBox = document.getElementById('particles');
             const symbols = ['♪', '♫', '✦', '♡', '✧', '°'];
-            for (let i = 0; i < 18; i++) {
+            for (let i = 0; i < 20; i++) {
                 const span = document.createElement('span');
                 span.className = 'particle';
                 span.textContent = symbols[Math.floor(Math.random() * symbols.length)];
@@ -702,19 +1016,43 @@
                 particlesBox.appendChild(span);
             }
 
-            // 2. 點卡片空白處翻面（點到連結就直接另開分頁去 YouTube）
-            cards.forEach(card => {
-                card.addEventListener('click', (e) => {
-                    if (e.target.closest('a')) return;
-                    card.classList.toggle('is-flipped');
-                });
-            });
+            // ==========================================
+            // 6. 愛心／彩帶噴發特效
+            // ==========================================
+            function triggerBurst(originX, originY) {
+                const burstSymbols = ['💗', '💖', '✨', '🎉', '🩷', '⭐', '🎀', '♪'];
+                const count = 28;
+                for (let i = 0; i < count; i++) {
+                    const p = document.createElement('span');
+                    p.className = 'burst-particle';
+                    p.textContent = burstSymbols[Math.floor(Math.random() * burstSymbols.length)];
+                    p.style.left = originX + 'px';
+                    p.style.top = originY + 'px';
 
-            // 3. 「🎲 命運隨機抽！」按鈕（閃爍高亮後停在隨機一張並翻面）
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                    const distance = 90 + Math.random() * 200;
+                    const dx = Math.cos(angle) * distance;
+                    const dy = Math.sin(angle) * distance - 40;
+                    const rot = (Math.random() - 0.5) * 360;
+
+                    p.style.setProperty('--dx', dx + 'px');
+                    p.style.setProperty('--dy', dy + 'px');
+                    p.style.setProperty('--rot', rot + 'deg');
+                    p.style.fontSize = (18 + Math.random() * 16) + 'px';
+
+                    document.body.appendChild(p);
+                    setTimeout(() => p.remove(), 1450);
+                }
+            }
+
+            // ==========================================
+            // 7. 「🎲 命運隨機抽！」
+            // ==========================================
             randomBtn.addEventListener('click', () => {
                 randomBtn.disabled = true;
+                cards.forEach(c => c.classList.remove('is-lucky'));
                 let count = 0;
-                const totalFlashes = 10;
+                const totalFlashes = 12;
 
                 const timer = setInterval(() => {
                     cards.forEach(c => c.classList.remove('is-lucky'));
@@ -725,15 +1063,21 @@
                     if (count >= totalFlashes) {
                         clearInterval(timer);
                         const luckyCard = cards[tempIndex];
-                        const luckyNum = luckyCard.getAttribute('data-number');
+                        const luckyLabel = luckyCard.getAttribute('data-label');
+                        luckyCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         luckyCard.classList.add('is-flipped');
-                        moodText.textContent = `🎲 命運抽籤結果：就是「第${luckyNum}首」！點擊按鈕去聽吧～`;
+                        moodText.textContent = `🎲 命運抽籤結果：就是「${luckyLabel}」！快點擊按鈕去聽吧～`;
+
+                        const rect = luckyCard.getBoundingClientRect();
+                        triggerBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
                         randomBtn.disabled = false;
                     }
-                }, 130);
+                }, 110);
             });
 
-            // 4. Baby Pink / 暗黑粉模式切換
+            // ==========================================
+            // 8. Baby Pink / 暗黑粉模式切換
+            // ==========================================
             themeBtn.addEventListener('click', () => {
                 document.body.classList.toggle('dark-mode');
                 if (document.body.classList.contains('dark-mode')) {
@@ -743,68 +1087,182 @@
                 }
             });
 
-            // 5. 「💗 關於 Z」彈窗開關
+            // ==========================================
+            // 9. 「💗 關於 Z」彈窗與隨機 4 題二選一
+            // ==========================================
+            function renderRandomQuizzes() {
+                quizContainer.innerHTML = '';
+                const shuffled = [...quizBank].sort(() => Math.random() - 0.5).slice(0, 4);
+
+                shuffled.forEach((q) => {
+                    const item = document.createElement('div');
+                    item.className = 'quiz-item';
+                    item.innerHTML = `
+                        <div class="quiz-options">
+                            <button class="quiz-btn" data-choice="0">${q.a}</button>
+                            <span class="quiz-vs">VS</span>
+                            <button class="quiz-btn" data-choice="1">${q.b}</button>
+                        </div>
+                        <div class="quiz-reply"></div>
+                    `;
+
+                    const buttons = item.querySelectorAll('.quiz-btn');
+                    const reply = item.querySelector('.quiz-reply');
+
+                    buttons.forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            const userChoice = Number(btn.getAttribute('data-choice'));
+                            buttons.forEach((b) => {
+                                b.classList.remove('is-correct', 'is-wrong');
+                                if (Number(b.getAttribute('data-choice')) === q.answer) {
+                                    b.classList.add('is-correct');
+                                } else {
+                                    b.classList.add('is-wrong');
+                                }
+                            });
+
+                            if (userChoice === q.answer) {
+                                reply.textContent = `答對了！💗 「${q.reason}」`;
+                            } else {
+                                reply.textContent = `猜錯囉～🤭 其實是「${q.reason}」`;
+                            }
+                            reply.classList.add('show');
+                        });
+                    });
+
+                    quizContainer.appendChild(item);
+                });
+            }
+
             aboutBtn.addEventListener('click', () => {
+                renderRandomQuizzes();
                 aboutModal.classList.add('show');
             });
 
-            closeAbout.addEventListener('click', () => {
-                aboutModal.classList.remove('show');
-            });
+            shuffleQuizBtn.addEventListener('click', renderRandomQuizzes);
 
+            closeAbout.addEventListener('click', () => aboutModal.classList.remove('show'));
             aboutModal.addEventListener('click', (e) => {
-                if (e.target === aboutModal) {
-                    aboutModal.classList.remove('show');
-                }
+                if (e.target === aboutModal) aboutModal.classList.remove('show');
             });
 
-            // 6. 二選一快問快答互動
-            const quizItems = document.querySelectorAll('.quiz-item');
-            quizItems.forEach(item => {
-                const correctAnswer = item.getAttribute('data-answer');
-                const reason = item.getAttribute('data-reason');
-                const buttons = item.querySelectorAll('.quiz-btn');
-                const reply = item.querySelector('.quiz-reply');
+            // ==========================================
+            // 10. 「💌 匿名點歌箱」與 localStorage 暫存
+            // ==========================================
+            const STORAGE_KEY = 'z_music_requests';
 
-                buttons.forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const userChoice = btn.getAttribute('data-choice');
-                        buttons.forEach(b => b.classList.remove('is-correct', 'is-wrong'));
+            function loadRequests() {
+                try {
+                    const data = localStorage.getItem(STORAGE_KEY);
+                    return data ? JSON.parse(data) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
 
-                        buttons.forEach(b => {
-                            if (b.getAttribute('data-choice') === correctAnswer) {
-                                b.classList.add('is-correct');
-                            } else {
-                                b.classList.add('is-wrong');
-                            }
-                        });
+            function saveRequests(list) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+                } catch (e) {
+                    // 忽略無痕模式或空間已滿錯誤
+                }
+            }
 
-                        if (userChoice === correctAnswer) {
-                            reply.textContent = `答對了！💗 「${reason}」`;
-                        } else {
-                            reply.textContent = `猜錯囉～🤭 其實是「${reason}」`;
-                        }
-                        reply.classList.add('show');
+            function renderRequests() {
+                const list = loadRequests();
+                requestList.innerHTML = '';
+
+                if (list.length === 0) {
+                    requestList.innerHTML = '<div class="empty-state">目前還沒有人點歌，快來當第一個推薦好歌的人吧！🎀</div>';
+                    return;
+                }
+
+                list.forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'request-item';
+
+                    const body = document.createElement('div');
+                    body.className = 'request-item-body';
+
+                    const songEl = document.createElement('div');
+                    songEl.className = 'request-song';
+                    songEl.textContent = `🎵 ${item.song}`;
+
+                    const metaEl = document.createElement('div');
+                    metaEl.className = 'request-meta';
+                    metaEl.textContent = `來自：${item.nickname} ・ ${item.time}`;
+
+                    body.appendChild(songEl);
+                    body.appendChild(metaEl);
+
+                    if (item.note) {
+                        const noteEl = document.createElement('div');
+                        noteEl.className = 'request-note';
+                        noteEl.textContent = `「${item.note}」`;
+                        body.appendChild(noteEl);
+                    }
+
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'delete-btn';
+                    delBtn.title = '刪除這筆推薦';
+                    delBtn.textContent = '✕';
+                    delBtn.addEventListener('click', () => {
+                        const updated = loadRequests();
+                        updated.splice(index, 1);
+                        saveRequests(updated);
+                        renderRequests();
                     });
+
+                    row.appendChild(body);
+                    row.appendChild(delBtn);
+                    requestList.appendChild(row);
                 });
+            }
+
+            requestBtn.addEventListener('click', () => {
+                renderRequests();
+                requestModal.classList.add('show');
             });
 
-            // 7. 「千萬別按」隱藏彩蛋彈窗
+            closeRequest.addEventListener('click', () => requestModal.classList.remove('show'));
+            requestModal.addEventListener('click', (e) => {
+                if (e.target === requestModal) requestModal.classList.remove('show');
+            });
+
+            requestForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const nickname = document.getElementById('req-nickname').value.trim() || '神秘聽眾';
+                const song = document.getElementById('req-song').value.trim();
+                const note = document.getElementById('req-note').value.trim();
+
+                if (!song) return;
+
+                const now = new Date();
+                const time = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+                const list = loadRequests();
+                list.unshift({ nickname, song, note, time });
+                saveRequests(list);
+
+                requestForm.reset();
+                renderRequests();
+                triggerBurst(window.innerWidth / 2, window.innerHeight / 2);
+            });
+
+            // ==========================================
+            // 11. 「千萬別按」隱藏彩蛋彈窗
+            // ==========================================
             secretBtn.addEventListener('click', () => {
-                const luckyIndex = Math.floor(Math.random() * cards.length);
-                const luckyNum = cards[luckyIndex].getAttribute('data-number');
-                secretMessage.textContent = `還是被你發現了🤭\n今天的幸運歌是「第${luckyNum}首」～\n快去翻牌打開它吧！`;
+                const luckyIndex = Math.floor(Math.random() * songs.length);
+                const luckyLabel = songs[luckyIndex].label;
+                secretMessage.textContent = `還是被你發現了🤭\n今天的幸運歌是「${luckyLabel}」～\n快去翻牌打開它吧！`;
                 secretModal.classList.add('show');
+                triggerBurst(window.innerWidth / 2, window.innerHeight / 2);
             });
 
-            closeModal.addEventListener('click', () => {
-                secretModal.classList.remove('show');
-            });
-
+            closeModal.addEventListener('click', () => secretModal.classList.remove('show'));
             secretModal.addEventListener('click', (e) => {
-                if (e.target === secretModal) {
-                    secretModal.classList.remove('show');
-                }
+                if (e.target === secretModal) secretModal.classList.remove('show');
             });
         });
     </script>
