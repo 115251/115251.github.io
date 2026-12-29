@@ -775,6 +775,33 @@
             padding: 16px 8px;
         }
 
+        .cloud-status {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 50px;
+            margin: 0 auto 14px;
+            width: fit-content;
+            background-color: var(--quiz-bg);
+            border: 1.5px solid var(--card-border);
+            color: var(--text-color);
+        }
+
+        .cloud-status.is-online {
+            color: #2b8a3e;
+            border-color: rgba(43, 138, 62, 0.35);
+        }
+
+        body.dark-mode .cloud-status.is-online {
+            color: #69db7c;
+        }
+
+        .cloud-status.is-offline {
+            color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
         .modal-footer {
             text-align: center;
             margin-top: 16px;
@@ -893,7 +920,8 @@
     <div class="modal-overlay" id="request-modal">
         <div class="modal-box request-box">
             <h2>💌 匿名點歌箱</h2>
-            <p style="text-align:center; font-size:13px; margin-bottom:14px;">有什麼私藏好歌想推薦給 Z 嗎？送出後會永久留在這裡，點進這個網頁的每個人都看得到喔！</p>
+            <p style="text-align:center; font-size:13px; margin-bottom:10px;">有什麼私藏好歌想推薦給 Z 嗎？送出後會永久留在這裡，點進這個網頁的每個人都看得到喔！</p>
+            <div class="cloud-status" id="cloud-status">🔄 正在連線到共享點歌箱...</div>
 
             <form class="request-form" id="request-form">
                 <input type="text" class="request-input" id="req-nickname" placeholder="你的暱稱（選填，預設：神秘聽眾）" maxlength="20">
@@ -1009,6 +1037,7 @@
             const requestSubmitBtn = document.getElementById('req-submit-btn');
             const requestListTitle = document.getElementById('request-list-title');
             const requestList = document.getElementById('request-list');
+            const cloudStatusEl = document.getElementById('cloud-status');
 
             const secretBtn = document.getElementById('secret-btn');
             const secretModal = document.getElementById('secret-modal');
@@ -1224,7 +1253,9 @@
             let firebaseConfig = null;
             try {
                 if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                    firebaseConfig = JSON.parse(__firebase_config);
+                    firebaseConfig = typeof __firebase_config === 'string'
+                        ? JSON.parse(__firebase_config)
+                        : __firebase_config;
                 }
             } catch (e) {
                 firebaseConfig = null;
@@ -1235,6 +1266,14 @@
             let songRequestsCol = null;
             let cachedRequests = [];
             let isCloudReady = false;
+
+            function setCloudStatus(state, text) {
+                if (!cloudStatusEl) return;
+                cloudStatusEl.className = 'cloud-status';
+                if (state === 'online') cloudStatusEl.classList.add('is-online');
+                if (state === 'offline') cloudStatusEl.classList.add('is-offline');
+                cloudStatusEl.textContent = text;
+            }
 
             function renderRequests(list) {
                 requestListTitle.textContent = `🎶 已收到的推薦歌單（共 ${list.length} 首）`;
@@ -1275,11 +1314,13 @@
                     delBtn.title = '刪除這筆推薦';
                     delBtn.textContent = '✕';
                     delBtn.addEventListener('click', async () => {
+                        await cloudInitPromise;
                         if (isCloudReady && db && currentUser && item.id) {
                             try {
                                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'song_requests', item.id));
                             } catch (err) {
                                 console.error('刪除點歌紀錄失敗：', err);
+                                setCloudStatus('offline', '⚠️ 刪除失敗，請稍後再試');
                             }
                         } else {
                             cachedRequests = cachedRequests.filter((r) => r.id !== item.id);
@@ -1295,6 +1336,7 @@
 
             async function initSharedSongBox() {
                 if (!firebaseConfig) {
+                    setCloudStatus('offline', '⚠️ 本機開啟模式：需在分享連結或接上外部資料庫才能跨重整保存');
                     renderRequests(cachedRequests);
                     return;
                 }
@@ -1305,15 +1347,27 @@
                     db = getFirestore(app);
 
                     if (initialAuthToken) {
-                        await signInWithCustomToken(auth, initialAuthToken);
+                        try {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } catch (tokenErr) {
+                            console.warn('憑證登入失敗，改用匿名登入：', tokenErr);
+                            await signInAnonymously(auth);
+                        }
                     } else {
                         await signInAnonymously(auth);
                     }
 
                     currentUser = auth.currentUser;
-                    if (!currentUser) return;
+                    if (!currentUser) {
+                        setCloudStatus('offline', '⚠️ 無法驗證連線身分，請重新整理網頁');
+                        renderRequests(cachedRequests);
+                        return;
+                    }
 
                     songRequestsCol = collection(db, 'artifacts', appId, 'public', 'data', 'song_requests');
+                    isCloudReady = true;
+                    setCloudStatus('online', '🟢 雲端同步已連線・所有點歌都會永久保存');
+
                     onSnapshot(
                         songRequestsCol,
                         (snapshot) => {
@@ -1324,21 +1378,22 @@
                             // 依點歌時間由新到舊排序
                             items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                             cachedRequests = items;
-                            isCloudReady = true;
                             renderRequests(cachedRequests);
                         },
                         (error) => {
                             console.error('同步點歌紀錄時發生錯誤：', error);
+                            setCloudStatus('offline', '⚠️ 讀取點歌紀錄失敗，請稍後再試');
                             requestList.innerHTML = '<div class="empty-state">暫時無法載入點歌紀錄，請稍後再試 💦</div>';
                         }
                     );
                 } catch (err) {
                     console.error('初始化共享點歌箱失敗：', err);
+                    setCloudStatus('offline', '⚠️ 雲端連線異常，目前暫時無法永久保存');
                     renderRequests(cachedRequests);
                 }
             }
 
-            initSharedSongBox();
+            const cloudInitPromise = initSharedSongBox();
 
             requestBtn.addEventListener('click', () => {
                 if (isCloudReady || !firebaseConfig) {
@@ -1374,6 +1429,9 @@
                 requestSubmitBtn.textContent = '傳送中... ✨';
 
                 try {
+                    // 確保雲端驗證已完成再寫入，避免剛開網頁送出時掉進暫存
+                    await cloudInitPromise;
+
                     if (isCloudReady && songRequestsCol && currentUser) {
                         await addDoc(songRequestsCol, newEntry);
                     } else {
@@ -1384,6 +1442,7 @@
                     triggerBurst(window.innerWidth / 2, window.innerHeight / 2);
                 } catch (err) {
                     console.error('送出點歌失敗：', err);
+                    setCloudStatus('offline', '⚠️ 送出失敗，請檢查網路後再試');
                 } finally {
                     requestSubmitBtn.disabled = false;
                     requestSubmitBtn.textContent = '✨ 送出推薦歌單';
