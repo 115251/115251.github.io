@@ -951,11 +951,7 @@
     </div>
 
     <!-- JavaScript 互動功能區 -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, addDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+    <script>
         const initApp = () => {
             // ==========================================
             // 1. 30 首驚喜包歌單資料（第 5 首位於 3 欄第二排正中間）
@@ -1246,8 +1242,13 @@
             });
 
             // ==========================================
-            // 10. 「💌 匿名點歌箱」共享即時同步留言板
+            // 10. 「💌 匿名點歌箱」永久保存與雲端共享留言板
             // ==========================================
+            // 若想讓所有打開連結的朋友（如 GitHub Pages）都能跨裝置看到彼此的點歌紀錄，
+            // 可將部署好的 Google Apps Script 網頁應用程式網址貼進下方引號內：
+            const SHEET_API_URL = '';
+            const STORAGE_KEY = 'z_music_song_requests_v1';
+
             const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
             const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
             let firebaseConfig = null;
@@ -1264,8 +1265,50 @@
             let db = null;
             let currentUser = null;
             let songRequestsCol = null;
-            let cachedRequests = [];
-            let isCloudReady = false;
+            let firebaseDeleteHelpers = null;
+            let firebaseAddDoc = null;
+            let storageMode = 'local'; // 'cloud' | 'sheet' | 'local' | 'memory'
+
+            // 檢查目前瀏覽器／預覽環境是否允許使用 localStorage
+            function checkLocalStorage() {
+                try {
+                    const testKey = '__z_music_storage_test__';
+                    localStorage.setItem(testKey, '1');
+                    localStorage.removeItem(testKey);
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            const canUseLocalStorage = checkLocalStorage();
+
+            function loadLocalRequests() {
+                if (!canUseLocalStorage) return [];
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return [];
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    console.warn('讀取本機點歌紀錄失敗：', e);
+                    return [];
+                }
+            }
+
+            function saveLocalRequests(list) {
+                if (!canUseLocalStorage) return false;
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+                    return true;
+                } catch (e) {
+                    console.warn('寫入本機點歌紀錄失敗：', e);
+                    return false;
+                }
+            }
+
+            // 頁面一開啟就先載入本機已存好的點歌紀錄，避免重整後空白
+            let cachedRequests = loadLocalRequests();
 
             function setCloudStatus(state, text) {
                 if (!cloudStatusEl) return;
@@ -1314,17 +1357,34 @@
                     delBtn.title = '刪除這筆推薦';
                     delBtn.textContent = '✕';
                     delBtn.addEventListener('click', async () => {
-                        await cloudInitPromise;
-                        if (isCloudReady && db && currentUser && item.id) {
-                            try {
-                                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'song_requests', item.id));
-                            } catch (err) {
-                                console.error('刪除點歌紀錄失敗：', err);
-                                setCloudStatus('offline', '⚠️ 刪除失敗，請稍後再試');
+                        await initPromise;
+                        delBtn.disabled = true;
+
+                        try {
+                            if (storageMode === 'cloud' && db && currentUser && firebaseDeleteHelpers && item.id) {
+                                const { docFn, deleteDocFn } = firebaseDeleteHelpers;
+                                await deleteDocFn(docFn(db, 'artifacts', appId, 'public', 'data', 'song_requests', item.id));
+                            } else if (storageMode === 'sheet' && SHEET_API_URL) {
+                                const res = await fetch(SHEET_API_URL, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                                    body: JSON.stringify({ action: 'delete', id: item.id })
+                                });
+                                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                                const result = await res.json();
+                                if (!result || !result.ok) throw new Error('刪除失敗');
+                                cachedRequests = cachedRequests.filter((r) => String(r.id) !== String(item.id));
+                                saveLocalRequests(cachedRequests);
+                                renderRequests(cachedRequests);
+                            } else {
+                                cachedRequests = cachedRequests.filter((r) => String(r.id) !== String(item.id));
+                                saveLocalRequests(cachedRequests);
+                                renderRequests(cachedRequests);
                             }
-                        } else {
-                            cachedRequests = cachedRequests.filter((r) => r.id !== item.id);
-                            renderRequests(cachedRequests);
+                        } catch (err) {
+                            console.error('刪除點歌紀錄失敗：', err);
+                            setCloudStatus('offline', '⚠️ 刪除失敗，請稍後再試');
+                            delBtn.disabled = false;
                         }
                     });
 
@@ -1334,72 +1394,111 @@
                 });
             }
 
-            async function initSharedSongBox() {
-                if (!firebaseConfig) {
-                    setCloudStatus('offline', '⚠️ 本機開啟模式：需在分享連結或接上外部資料庫才能跨重整保存');
-                    renderRequests(cachedRequests);
-                    return;
-                }
+            async function loadFromSheet() {
+                const res = await fetch(`${SHEET_API_URL}${SHEET_API_URL.includes('?') ? '&' : '?'}t=${Date.now()}`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const items = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
+                items.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+                cachedRequests = items;
+                saveLocalRequests(cachedRequests);
+                renderRequests(cachedRequests);
+            }
 
-                try {
-                    const app = initializeApp(firebaseConfig);
-                    const auth = getAuth(app);
-                    db = getFirestore(app);
+            async function initSongBox() {
+                // 先立即顯示本機紀錄
+                renderRequests(cachedRequests);
 
-                    if (initialAuthToken) {
-                        try {
-                            await signInWithCustomToken(auth, initialAuthToken);
-                        } catch (tokenErr) {
-                            console.warn('憑證登入失敗，改用匿名登入：', tokenErr);
-                            await signInAnonymously(auth);
-                        }
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-
-                    currentUser = auth.currentUser;
-                    if (!currentUser) {
-                        setCloudStatus('offline', '⚠️ 無法驗證連線身分，請重新整理網頁');
-                        renderRequests(cachedRequests);
+                // 模式 1：若已設定 Google Apps Script 網址，則跨裝置永久同步到 Google 試算表
+                if (SHEET_API_URL) {
+                    storageMode = 'sheet';
+                    setCloudStatus('pending', '🔄 正在同步大家的點歌紀錄...');
+                    try {
+                        await loadFromSheet();
+                        setCloudStatus('online', '🟢 試算表已連線・所有打開連結的人都看得到');
+                        return;
+                    } catch (err) {
+                        console.error('讀取 Google 試算表失敗：', err);
+                        storageMode = canUseLocalStorage ? 'local' : 'memory';
+                        setCloudStatus('offline', '⚠️ 試算表連線失敗，暫時顯示此瀏覽器紀錄');
                         return;
                     }
+                }
 
-                    songRequestsCol = collection(db, 'artifacts', appId, 'public', 'data', 'song_requests');
-                    isCloudReady = true;
-                    setCloudStatus('online', '🟢 雲端同步已連線・所有點歌都會永久保存');
+                // 模式 2：若環境有注入 Firebase 設定，改用動態載入避免外部 CDN 阻擋整頁執行
+                if (firebaseConfig) {
+                    try {
+                        const [appMod, authMod, fsMod] = await Promise.all([
+                            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+                            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+                            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+                        ]);
 
-                    onSnapshot(
-                        songRequestsCol,
-                        (snapshot) => {
-                            const items = [];
-                            snapshot.forEach((docSnap) => {
-                                items.push({ id: docSnap.id, ...docSnap.data() });
-                            });
-                            // 依點歌時間由新到舊排序
-                            items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                            cachedRequests = items;
-                            renderRequests(cachedRequests);
-                        },
-                        (error) => {
-                            console.error('同步點歌紀錄時發生錯誤：', error);
-                            setCloudStatus('offline', '⚠️ 讀取點歌紀錄失敗，請稍後再試');
-                            requestList.innerHTML = '<div class="empty-state">暫時無法載入點歌紀錄，請稍後再試 💦</div>';
+                        const app = appMod.initializeApp(firebaseConfig);
+                        const auth = authMod.getAuth(app);
+                        db = fsMod.getFirestore(app);
+
+                        if (initialAuthToken) {
+                            try {
+                                await authMod.signInWithCustomToken(auth, initialAuthToken);
+                            } catch (tokenErr) {
+                                console.warn('憑證登入失敗，改用匿名登入：', tokenErr);
+                                await authMod.signInAnonymously(auth);
+                            }
+                        } else {
+                            await authMod.signInAnonymously(auth);
                         }
-                    );
-                } catch (err) {
-                    console.error('初始化共享點歌箱失敗：', err);
-                    setCloudStatus('offline', '⚠️ 雲端連線異常，目前暫時無法永久保存');
-                    renderRequests(cachedRequests);
+
+                        currentUser = auth.currentUser;
+                        if (!currentUser) throw new Error('無法取得登入身分');
+
+                        songRequestsCol = fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'song_requests');
+                        firebaseAddDoc = fsMod.addDoc;
+                        firebaseDeleteHelpers = { docFn: fsMod.doc, deleteDocFn: fsMod.deleteDoc };
+                        storageMode = 'cloud';
+                        setCloudStatus('online', '🟢 雲端同步已連線・所有人都看得到');
+
+                        fsMod.onSnapshot(
+                            songRequestsCol,
+                            (snapshot) => {
+                                const items = [];
+                                snapshot.forEach((docSnap) => {
+                                    items.push({ id: docSnap.id, ...docSnap.data() });
+                                });
+                                items.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+                                cachedRequests = items;
+                                saveLocalRequests(cachedRequests);
+                                renderRequests(cachedRequests);
+                            },
+                            (error) => {
+                                console.error('同步點歌紀錄時發生錯誤：', error);
+                                setCloudStatus('offline', '⚠️ 雲端讀取失敗，暫時顯示本機紀錄');
+                            }
+                        );
+                        return;
+                    } catch (err) {
+                        console.warn('Firebase 無法使用，自動切換至本機存檔：', err);
+                    }
+                }
+
+                // 模式 3：預設使用 localStorage 永久儲存在目前瀏覽器（重新整理不會消失）
+                if (canUseLocalStorage) {
+                    storageMode = 'local';
+                    setCloudStatus('online', '💾 本機永久記憶已開啟・重新整理不會消失');
+                } else {
+                    storageMode = 'memory';
+                    setCloudStatus('offline', '⚠️ 目前預覽視窗限制存檔，需改接 Google 試算表或下載本機開啟');
                 }
             }
 
-            const cloudInitPromise = initSharedSongBox();
+            const initPromise = initSongBox();
 
             requestBtn.addEventListener('click', () => {
-                if (isCloudReady || !firebaseConfig) {
-                    renderRequests(cachedRequests);
-                }
+                renderRequests(cachedRequests);
                 requestModal.classList.add('show');
+                if (storageMode === 'sheet' && SHEET_API_URL) {
+                    loadFromSheet().catch((err) => console.warn('重新同步試算表失敗：', err));
+                }
             });
 
             closeRequest.addEventListener('click', () => requestModal.classList.remove('show'));
@@ -1418,6 +1517,7 @@
                 const now = new Date();
                 const time = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                 const newEntry = {
+                    id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
                     nickname,
                     song,
                     note,
@@ -1429,15 +1529,32 @@
                 requestSubmitBtn.textContent = '傳送中... ✨';
 
                 try {
-                    // 確保雲端驗證已完成再寫入，避免剛開網頁送出時掉進暫存
-                    await cloudInitPromise;
+                    await initPromise;
 
-                    if (isCloudReady && songRequestsCol && currentUser) {
-                        await addDoc(songRequestsCol, newEntry);
-                    } else {
-                        cachedRequests.unshift({ id: String(Date.now()), ...newEntry });
+                    if (storageMode === 'cloud' && songRequestsCol && currentUser && firebaseAddDoc) {
+                        const { id, ...cloudData } = newEntry;
+                        await firebaseAddDoc(songRequestsCol, cloudData);
+                    } else if (storageMode === 'sheet' && SHEET_API_URL) {
+                        const res = await fetch(SHEET_API_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ action: 'add', ...newEntry })
+                        });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const result = await res.json();
+                        if (!result || !result.ok) throw new Error('寫入試算表失敗');
+                        cachedRequests.unshift(newEntry);
+                        saveLocalRequests(cachedRequests);
                         renderRequests(cachedRequests);
+                    } else {
+                        cachedRequests.unshift(newEntry);
+                        const saved = saveLocalRequests(cachedRequests);
+                        renderRequests(cachedRequests);
+                        if (saved) {
+                            setCloudStatus('online', '💾 已儲存！重新整理也不會消失');
+                        }
                     }
+
                     requestForm.reset();
                     triggerBurst(window.innerWidth / 2, window.innerHeight / 2);
                 } catch (err) {
