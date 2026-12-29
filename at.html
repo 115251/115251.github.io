@@ -11,7 +11,7 @@
 
     <style>
         /* ==========================================
-           1. 顏色與游標變數（支援亮暗粉模式切換）
+           1. 顏色與游標變數（支援 Baby Pink / 暗黑粉模式切換）
         ========================================== */
         :root {
             --heart-cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><text x='2' y='22' font-size='20'>💗</text></svg>") 12 12, auto;
@@ -30,7 +30,7 @@
             --input-bg: rgba(255, 255, 255, 0.9);
         }
 
-        /* Spotify 經典暗黑粉模式 */
+        /* 暗黑粉模式配色 */
         body.dark-mode {
             --bg-color: #121212;
             --text-color: #f5d0dc;
@@ -57,7 +57,7 @@
             font-family: 'Zen Maru Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
-        /* 強制所有元素與互動狀態都保持粉色愛心游標，絕不變回預設手掌 */
+        /* 強制所有元素與互動狀態都保持粉色愛心游標 */
         html,
         body,
         *,
@@ -69,8 +69,6 @@
         textarea,
         label,
         select,
-        details,
-        summary,
         .song-card,
         .card-face,
         .pill-btn,
@@ -92,16 +90,13 @@
         input:focus,
         textarea:hover,
         textarea:focus,
-        summary:hover,
         .song-card:hover,
         .card-face:hover,
         .pill-btn:hover,
         .pill-btn:disabled,
         .small-btn:hover,
-        .small-btn:disabled,
         .quiz-btn:hover,
         .submit-btn:hover,
-        .submit-btn:disabled,
         .delete-btn:hover,
         .secret-btn:hover,
         .mv-btn:hover,
@@ -147,7 +142,7 @@
             100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
         }
 
-        /* 開獎與送出留言時的愛心／彩帶噴發粒子 */
+        /* 抽籤與送出留言時的愛心／彩帶噴發粒子 */
         .burst-particle {
             position: fixed;
             pointer-events: none;
@@ -598,10 +593,6 @@
             color: var(--accent-color);
         }
 
-        .small-btn:disabled {
-            opacity: 0.6;
-        }
-
         .quiz-item {
             background-color: var(--quiz-bg);
             border-radius: 14px;
@@ -663,13 +654,13 @@
         }
 
         /* 匿名點歌箱表單、狀態提示與列表 */
-        .sync-status {
+        .save-status {
             text-align: center;
             font-size: 12px;
             font-weight: 700;
             padding: 6px 14px;
             border-radius: 50px;
-            margin: 0 auto 12px;
+            margin: 0 auto 14px;
             width: fit-content;
             max-width: 100%;
             background-color: var(--quiz-bg);
@@ -677,43 +668,18 @@
             color: var(--text-color);
         }
 
-        .sync-status.is-online {
+        .save-status.is-saved {
             color: #2b8a3e;
             border-color: rgba(43, 138, 62, 0.4);
         }
 
-        body.dark-mode .sync-status.is-online {
+        body.dark-mode .save-status.is-saved {
             color: #69db7c;
         }
 
-        .sync-status.is-warn {
+        .save-status.is-warn {
             color: var(--accent-color);
             border-color: var(--accent-color);
-        }
-
-        .sync-help {
-            background-color: var(--quiz-bg);
-            border: 1.5px dashed var(--card-border);
-            border-radius: 12px;
-            padding: 8px 12px;
-            margin-bottom: 14px;
-            font-size: 12px;
-            line-height: 1.55;
-        }
-
-        .sync-help summary {
-            font-weight: 900;
-            color: var(--accent-color);
-            outline: none;
-        }
-
-        .sync-help ol {
-            margin: 8px 0 2px 18px;
-            font-weight: 700;
-        }
-
-        .sync-help li {
-            margin-bottom: 4px;
         }
 
         .request-form {
@@ -762,25 +728,13 @@
             transform: scale(1.03);
         }
 
-        .submit-btn:disabled {
-            opacity: 0.65;
-        }
-
-        .request-list-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-            border-top: 2px dashed var(--card-border);
-            padding-top: 12px;
-            margin-bottom: 10px;
-        }
-
         .request-list-title {
             font-size: 14px;
             font-weight: 900;
             color: var(--accent-color);
+            border-top: 2px dashed var(--card-border);
+            padding-top: 12px;
+            margin-bottom: 10px;
         }
 
         .request-list {
@@ -842,10 +796,6 @@
 
         .delete-btn:hover {
             background-color: rgba(214, 51, 108, 0.15);
-        }
-
-        .delete-btn:disabled {
-            opacity: 0.4;
         }
 
         .empty-state {
@@ -970,34 +920,21 @@
         </div>
     </div>
 
-    <!-- 「💌 匿名點歌箱」彈窗（支援 Google 試算表跨裝置同步 + 本機 localStorage 備援） -->
+    <!-- 「💌 匿名點歌箱」彈窗（純前端 localStorage 永久保存） -->
     <div class="modal-overlay" id="request-modal">
         <div class="modal-box request-box">
             <h2>💌 匿名點歌箱</h2>
-            <p style="text-align:center; font-size:13px; margin-bottom:10px;">有什麼私藏好歌想推薦給 Z 嗎？歡迎留言點歌，把你的寶藏歌單留下來吧！</p>
-            <div class="sync-status" id="sync-status">🔄 正在準備點歌箱...</div>
-
-            <!-- 尚未串接試算表時才顯示的 3 步驟小提示 -->
-            <details class="sync-help" id="sync-help">
-                <summary>💡 怎麼讓「其他裝置與朋友」也看到同一份點歌紀錄？</summary>
-                <ol>
-                    <li>開啟一份新的 Google 試算表 → 點「擴充功能」→「Apps Script」。</li>
-                    <li>把右邊的 <strong>Code.gs</strong> 貼進預設檔案，再新增 HTML 檔名 <strong>index</strong> 貼入本網頁並儲存。</li>
-                    <li>點右上角「部署 → 新增部署作業 → 網頁應用程式」，權限選「<strong>所有人</strong>」，分享產生的 <strong>/exec</strong> 網址就能跨裝置即時同步！</li>
-                </ol>
-            </details>
+            <p style="text-align:center; font-size:13px; margin-bottom:10px;">有什麼私藏好歌想推薦給 Z 嗎？留言會儲存在你的瀏覽器裡，重新整理也不會消失喔！</p>
+            <div class="save-status" id="save-status">💾 正在檢查存檔功能...</div>
 
             <form class="request-form" id="request-form">
                 <input type="text" class="request-input" id="req-nickname" placeholder="你的暱稱（選填，預設：神秘聽眾）" maxlength="20">
                 <input type="text" class="request-input" id="req-song" placeholder="推薦的歌名 / 歌手（必填）" required maxlength="60">
                 <textarea class="request-textarea" id="req-note" placeholder="想對 Z 說的一句話（選填）" maxlength="120"></textarea>
-                <button type="submit" class="submit-btn" id="req-submit-btn">✨ 送出推薦歌單</button>
+                <button type="submit" class="submit-btn">✨ 送出推薦歌單</button>
             </form>
 
-            <div class="request-list-header">
-                <div class="request-list-title" id="request-list-title">🎶 已收到的推薦歌單（共 0 首）</div>
-                <button class="small-btn" id="refresh-requests-btn" type="button">🔄 重新整理</button>
-            </div>
+            <div class="request-list-title" id="request-list-title">🎶 已收到的推薦歌單（共 0 首）</div>
             <div class="request-list" id="request-list">
                 <div class="empty-state">目前還沒有人點歌，快來當第一個推薦好歌的人吧！🎀</div>
             </div>
@@ -1017,19 +954,14 @@
         </div>
     </div>
 
-    <!-- JavaScript 互動功能區 -->
+    <!-- JavaScript 互動功能區（純原生 JS，無外部後端依賴） -->
     <script>
         const initApp = () => {
-            // ==========================================
-            // 1. 跨裝置同步網址設定（選填）
-            //    ・直接放進 Google Apps Script 部署：不用填寫，自動跨裝置同步！
-            //    ・若放在 GitHub Pages 等外部空間：把 Apps Script 的 /exec 網址貼到下方引號內即可。
-            // ==========================================
-            const SHEET_API_URL = '';
+            // 儲存在 localStorage 的鍵名
             const STORAGE_KEY = 'z_music_song_requests_v1';
 
             // ==========================================
-            // 2. 30 首驚喜包歌單資料（第 5 首位於 3 欄第二排正中間）
+            // 1. 30 首驚喜包歌單資料（第 5 首位於 3 欄第二排正中間）
             // ==========================================
             const songs = [
                 { label: '第 1 首', url: 'https://youtu.be/vGJTaP6anOU?si=tkHIgyN5lm30ZAvt', quote: '「像走進舊電影一樣溫柔，聽到前奏就會忍不住微笑。」', icon: '💿' },
@@ -1065,7 +997,7 @@
             ];
 
             // ==========================================
-            // 3. 15 題二選一題庫資料
+            // 2. 15 題二選一題庫資料
             // ==========================================
             const quizBank = [
                 { a: '早起聽歌', b: '深夜聽歌', answer: 1, reason: '深夜聽歌：很有氛圍感 ✨' },
@@ -1086,7 +1018,7 @@
             ];
 
             // ==========================================
-            // 4. 取得頁面元素
+            // 3. 取得頁面元素
             // ==========================================
             const particlesBox = document.getElementById('particles');
             const greetingBadge = document.getElementById('greeting-badge');
@@ -1105,12 +1037,9 @@
             const requestModal = document.getElementById('request-modal');
             const closeRequest = document.getElementById('close-request');
             const requestForm = document.getElementById('request-form');
-            const requestSubmitBtn = document.getElementById('req-submit-btn');
-            const refreshRequestsBtn = document.getElementById('refresh-requests-btn');
             const requestListTitle = document.getElementById('request-list-title');
             const requestList = document.getElementById('request-list');
-            const syncStatusEl = document.getElementById('sync-status');
-            const syncHelpEl = document.getElementById('sync-help');
+            const saveStatusEl = document.getElementById('save-status');
 
             const secretBtn = document.getElementById('secret-btn');
             const secretModal = document.getElementById('secret-modal');
@@ -1133,7 +1062,7 @@
             updateGreeting();
 
             // ==========================================
-            // 5. 背景飄動純文字白色音符（不使用表情符號）
+            // 4. 背景飄動純文字白色音符
             // ==========================================
             const noteSymbols = ['♪', '♫', '♩', '♬'];
             for (let i = 0; i < 22; i++) {
@@ -1148,7 +1077,7 @@
             }
 
             // ==========================================
-            // 6. 動態產生 30 張 3D 翻牌驚喜包卡片
+            // 5. 動態產生 30 張 3D 翻牌驚喜包卡片
             // ==========================================
             const cardElements = [];
             songs.forEach((song) => {
@@ -1189,7 +1118,7 @@
             });
 
             // ==========================================
-            // 7. 開獎與送出留言的愛心／彩帶噴發特效
+            // 6. 抽籤與送出留言的愛心／彩帶噴發特效
             // ==========================================
             function triggerBurst(originX, originY) {
                 const icons = ['💗', '✨', '🎀', '💖', '🎉', '⭐'];
@@ -1212,7 +1141,7 @@
             }
 
             // ==========================================
-            // 8. 「🎲 命運隨機抽！」互動抽籤
+            // 7. 「🎲 命運隨機抽！」互動抽籤
             // ==========================================
             let isDrawing = false;
             randomBtn.addEventListener('click', () => {
@@ -1253,7 +1182,7 @@
             });
 
             // ==========================================
-            // 9. Baby Pink / 暗黑粉模式切換
+            // 8. Baby Pink / 暗黑粉模式切換
             // ==========================================
             themeBtn.addEventListener('click', () => {
                 const isDark = document.body.classList.toggle('dark-mode');
@@ -1261,7 +1190,7 @@
             });
 
             // ==========================================
-            // 10. 「💗 關於 Z」彈窗與隨機 3 題二選一
+            // 9. 「💗 關於 Z」彈窗與隨機 3 題二選一
             // ==========================================
             function renderRandomQuizzes() {
                 quizContainer.innerHTML = '';
@@ -1319,21 +1248,8 @@
             });
 
             // ==========================================
-            // 11. 「💌 匿名點歌箱」跨裝置同步 + 本機永久保存
-            //     自動判斷 3 種運作模式：
-            //     1. 'gas'    ：直接在 Google Apps Script 網址內開啟（免設定，自動跨裝置同步）
-            //     2. 'sheet'  ：在 SHEET_API_URL 填入網址（GitHub Pages 等也能跨裝置同步）
-            //     3. 'local'  ：純本機瀏覽器開啟（使用 localStorage，重整不會消失）
-            //     4. 'memory' ：受限的預覽沙盒（僅本次開啟暫存，並提醒使用者）
+            // 10. 「💌 匿名點歌箱」（純前端 localStorage 永久保存）
             // ==========================================
-            const sheetUrl = SHEET_API_URL.trim();
-            const hasGoogleScriptRun = (
-                typeof window.google !== 'undefined' &&
-                window.google.script &&
-                window.google.script.run
-            );
-
-            // 檢查目前環境是否允許使用 localStorage
             function checkLocalStorage() {
                 try {
                     const testKey = '__z_music_storage_test__';
@@ -1347,8 +1263,16 @@
 
             const canUseLocalStorage = checkLocalStorage();
 
-            // 讀取與寫入本機備援紀錄
-            function loadLocalRequests() {
+            // 更新點歌箱上方的存檔狀態提示
+            function setSaveStatus(type, text) {
+                saveStatusEl.className = 'save-status';
+                if (type === 'saved') saveStatusEl.classList.add('is-saved');
+                if (type === 'warn') saveStatusEl.classList.add('is-warn');
+                saveStatusEl.textContent = text;
+            }
+
+            // 從瀏覽器讀取已保存的點歌紀錄
+            function loadRequests() {
                 if (!canUseLocalStorage) return [];
                 try {
                     const raw = localStorage.getItem(STORAGE_KEY);
@@ -1356,141 +1280,31 @@
                     const parsed = JSON.parse(raw);
                     return Array.isArray(parsed) ? parsed : [];
                 } catch (err) {
-                    console.warn('讀取本機點歌紀錄失敗：', err);
+                    console.warn('讀取點歌紀錄失敗：', err);
                     return [];
                 }
             }
 
-            function saveLocalRequests(list) {
+            // 將點歌紀錄寫入瀏覽器 localStorage
+            function saveRequests(list) {
                 if (!canUseLocalStorage) return false;
                 try {
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
                     return true;
                 } catch (err) {
-                    console.warn('寫入本機點歌紀錄失敗：', err);
+                    console.warn('儲存點歌紀錄失敗：', err);
                     return false;
                 }
             }
 
-            // 決定目前採用的資料模式
-            let storageMode = 'local';
-            if (hasGoogleScriptRun) {
-                storageMode = 'gas';
-            } else if (/^https?:\/\//i.test(sheetUrl)) {
-                storageMode = 'sheet';
-            } else if (canUseLocalStorage) {
-                storageMode = 'local';
-            } else {
-                storageMode = 'memory';
-            }
+            let songRequests = loadRequests();
 
-            // 頁面一開啟就先載入本機既有紀錄
-            let cachedRequests = loadLocalRequests();
-            let isSyncing = false;
-            let isSubmitting = false;
-
-            // 更新點歌箱上方的連線狀態燈號與說明
-            function setSyncStatus(state, text) {
-                syncStatusEl.className = 'sync-status';
-                if (state === 'online') syncStatusEl.classList.add('is-online');
-                if (state === 'warn') syncStatusEl.classList.add('is-warn');
-                syncStatusEl.textContent = text;
-            }
-
-            // 依日期新到舊排序
-            function sortRequests(items) {
-                return [...items].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-            }
-
-            // 封裝 google.script.run 為 Promise，方便統一用 async/await 處理
-            function callGas(fnName, arg) {
-                return new Promise((resolve, reject) => {
-                    const runner = window.google.script.run
-                        .withSuccessHandler(resolve)
-                        .withFailureHandler(reject);
-
-                    if (typeof arg === 'undefined') {
-                        runner[fnName]();
-                    } else {
-                        runner[fnName](arg);
-                    }
-                });
-            }
-
-            // 從遠端（Google 試算表）讀取全部點歌紀錄
-            async function fetchRemoteRequests() {
-                if (storageMode === 'gas') {
-                    const res = await callGas('getSongRequests');
-                    if (!res || !res.ok) throw new Error((res && res.error) || '讀取試算表失敗');
-                    return Array.isArray(res.items) ? sortRequests(res.items) : [];
-                }
-
-                if (storageMode === 'sheet') {
-                    const sep = sheetUrl.includes('?') ? '&' : '?';
-                    const res = await fetch(`${sheetUrl}${sep}api=1&t=${Date.now()}`);
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const data = await res.json();
-                    if (Array.isArray(data)) return sortRequests(data);
-                    if (data && data.ok === false) throw new Error(data.error || '讀取試算表失敗');
-                    return Array.isArray(data && data.items) ? sortRequests(data.items) : [];
-                }
-
-                return sortRequests(loadLocalRequests());
-            }
-
-            // 新增一筆點歌紀錄到遠端
-            async function pushRemoteRequest(entry) {
-                if (storageMode === 'gas') {
-                    const res = await callGas('addSongRequest', entry);
-                    if (!res || !res.ok) throw new Error((res && res.error) || '寫入試算表失敗');
-                    return Array.isArray(res.items) ? sortRequests(res.items) : null;
-                }
-
-                if (storageMode === 'sheet') {
-                    const res = await fetch(sheetUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ action: 'add', ...entry })
-                    });
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const data = await res.json();
-                    if (!data || !data.ok) throw new Error((data && data.error) || '寫入試算表失敗');
-                    return Array.isArray(data.items) ? sortRequests(data.items) : null;
-                }
-
-                return null;
-            }
-
-            // 從遠端刪除一筆點歌紀錄
-            async function removeRemoteRequest(targetId) {
-                if (storageMode === 'gas') {
-                    const res = await callGas('deleteSongRequest', String(targetId));
-                    if (!res || !res.ok) throw new Error((res && res.error) || '刪除失敗');
-                    return Array.isArray(res.items) ? sortRequests(res.items) : null;
-                }
-
-                if (storageMode === 'sheet') {
-                    const res = await fetch(sheetUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ action: 'delete', id: String(targetId) })
-                    });
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const data = await res.json();
-                    if (!data || !data.ok) throw new Error((data && data.error) || '刪除失敗');
-                    return Array.isArray(data.items) ? sortRequests(data.items) : null;
-                }
-
-                return null;
-            }
-
-            // 渲染點歌清單（全部使用 textContent，避免惡意標籤注入）
-            function renderRequests(list) {
-                const safeList = Array.isArray(list) ? list : [];
-                requestListTitle.textContent = `🎶 已收到的推薦歌單（共 ${safeList.length} 首）`;
+            // 畫面渲染點歌清單（全部使用 textContent 避免惡意標籤注入）
+            function renderRequests() {
+                requestListTitle.textContent = `🎶 已收到的推薦歌單（共 ${songRequests.length} 首）`;
                 requestList.innerHTML = '';
 
-                if (safeList.length === 0) {
+                if (songRequests.length === 0) {
                     const empty = document.createElement('div');
                     empty.className = 'empty-state';
                     empty.textContent = '目前還沒有人點歌，快來當第一個推薦好歌的人吧！🎀';
@@ -1498,7 +1312,7 @@
                     return;
                 }
 
-                safeList.forEach((item) => {
+                songRequests.forEach((item, index) => {
                     const row = document.createElement('div');
                     row.className = 'request-item';
 
@@ -1529,25 +1343,11 @@
                     delBtn.title = '刪除這筆推薦';
                     delBtn.textContent = '✕';
 
-                    delBtn.addEventListener('click', async () => {
-                        delBtn.disabled = true;
-                        try {
-                            if (storageMode === 'gas' || storageMode === 'sheet') {
-                                const updated = await removeRemoteRequest(item.id);
-                                cachedRequests = updated || cachedRequests.filter((r) => String(r.id) !== String(item.id));
-                                saveLocalRequests(cachedRequests);
-                                renderRequests(cachedRequests);
-                                setSyncStatus('online', '🟢 試算表已同步・所有裝置都已更新');
-                            } else {
-                                cachedRequests = cachedRequests.filter((r) => String(r.id) !== String(item.id));
-                                saveLocalRequests(cachedRequests);
-                                renderRequests(cachedRequests);
-                            }
-                        } catch (err) {
-                            console.error('刪除點歌紀錄失敗：', err);
-                            setSyncStatus('warn', '⚠️ 刪除失敗，請檢查網路後再試');
-                            delBtn.disabled = false;
-                        }
+                    // 點擊刪除並同步更新 localStorage
+                    delBtn.addEventListener('click', () => {
+                        songRequests.splice(index, 1);
+                        saveRequests(songRequests);
+                        renderRequests();
                     });
 
                     row.appendChild(body);
@@ -1556,75 +1356,28 @@
                 });
             }
 
-            // 重新同步點歌清單（雲端模式讀試算表，本機模式讀 localStorage）
-            async function syncRequests(showLoadingText = false) {
-                if (isSyncing || isSubmitting) return;
-                isSyncing = true;
-                refreshRequestsBtn.disabled = true;
-
-                if (storageMode === 'gas' || storageMode === 'sheet') {
-                    if (showLoadingText) {
-                        setSyncStatus('pending', '🔄 正在同步大家的點歌紀錄...');
-                    }
-                    try {
-                        const items = await fetchRemoteRequests();
-                        if (!isSubmitting) {
-                            cachedRequests = items;
-                            saveLocalRequests(cachedRequests);
-                            renderRequests(cachedRequests);
-                        }
-                        setSyncStatus('online', '🟢 試算表已連線・所有裝置即時同步');
-                        syncHelpEl.style.display = 'none';
-                    } catch (err) {
-                        console.error('讀取試算表失敗：', err);
-                        setSyncStatus('warn', '⚠️ 試算表暫時無法連線，先顯示本機紀錄');
-                    }
-                } else if (storageMode === 'local') {
-                    cachedRequests = sortRequests(loadLocalRequests());
-                    renderRequests(cachedRequests);
-                    setSyncStatus('online', '💾 本機存檔已開啟（重整不消失；跨裝置請看下方步驟）');
-                    syncHelpEl.style.display = 'block';
-                } else {
-                    renderRequests(cachedRequests);
-                    setSyncStatus('warn', '⚠️ 目前預覽視窗限制存檔，下載開啟或串接試算表即可保存');
-                    syncHelpEl.style.display = 'block';
-                }
-
-                isSyncing = false;
-                refreshRequestsBtn.disabled = false;
-            }
-
-            // 初始化點歌箱狀態與列表
-            renderRequests(cachedRequests);
-            if (storageMode === 'gas' || storageMode === 'sheet') {
-                syncHelpEl.style.display = 'none';
-                syncRequests(true);
-            } else if (storageMode === 'local') {
-                setSyncStatus('online', '💾 本機存檔已開啟（重整不消失；跨裝置請看下方步驟）');
-                syncHelpEl.style.display = 'block';
+            // 初始化存檔狀態與清單
+            if (canUseLocalStorage) {
+                setSaveStatus('saved', '💾 已啟用本機存檔・重新整理不會消失');
             } else {
-                setSyncStatus('warn', '⚠️ 目前預覽視窗限制存檔，下載開啟或串接試算表即可保存');
-                syncHelpEl.style.display = 'block';
+                setSaveStatus('warn', '⚠️ 目前預覽視窗限制存檔，下載用瀏覽器打開即可永久保存');
             }
+            renderRequests();
 
-            // 打開點歌箱時自動抓取最新清單
-            requestBtn.addEventListener('click', () => {
-                renderRequests(cachedRequests);
-                requestModal.classList.add('show');
-                syncRequests(storageMode === 'gas' || storageMode === 'sheet');
-            });
-
-            // 手動重新整理按鈕
-            refreshRequestsBtn.addEventListener('click', () => {
-                syncRequests(true);
-            });
-
-            // 點歌箱開啟期間，每 20 秒自動抓取一次其他裝置的新留言
-            setInterval(() => {
-                if (requestModal.classList.contains('show') && (storageMode === 'gas' || storageMode === 'sheet')) {
-                    syncRequests(false);
+            // 同一個瀏覽器開多個分頁時，自動同步點歌紀錄
+            window.addEventListener('storage', (e) => {
+                if (e.key === STORAGE_KEY) {
+                    songRequests = loadRequests();
+                    renderRequests();
                 }
-            }, 20000);
+            });
+
+            // 開啟／關閉匿名點歌箱
+            requestBtn.addEventListener('click', () => {
+                songRequests = loadRequests();
+                renderRequests();
+                requestModal.classList.add('show');
+            });
 
             closeRequest.addEventListener('click', () => requestModal.classList.remove('show'));
             requestModal.addEventListener('click', (e) => {
@@ -1632,9 +1385,8 @@
             });
 
             // 送出新點歌留言
-            requestForm.addEventListener('submit', async (e) => {
+            requestForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-                if (isSubmitting) return;
 
                 const nickname = document.getElementById('req-nickname').value.trim() || '神秘聽眾';
                 const song = document.getElementById('req-song').value.trim();
@@ -1649,50 +1401,25 @@
                     nickname,
                     song,
                     note,
-                    time,
-                    createdAt: Date.now()
+                    time
                 };
 
-                isSubmitting = true;
-                requestSubmitBtn.disabled = true;
-                requestSubmitBtn.textContent = '傳送中... ✨';
+                songRequests.unshift(newEntry);
+                const saved = saveRequests(songRequests);
+                renderRequests();
 
-                try {
-                    if (storageMode === 'gas' || storageMode === 'sheet') {
-                        const updated = await pushRemoteRequest(newEntry);
-                        if (updated) {
-                            cachedRequests = updated;
-                        } else {
-                            cachedRequests.unshift(newEntry);
-                        }
-                        saveLocalRequests(cachedRequests);
-                        renderRequests(cachedRequests);
-                        setSyncStatus('online', '✅ 已同步到試算表！所有打開連結的人都看得到');
-                    } else {
-                        cachedRequests.unshift(newEntry);
-                        const saved = saveLocalRequests(cachedRequests);
-                        renderRequests(cachedRequests);
-                        if (saved) {
-                            setSyncStatus('online', '💾 已存在這台裝置！重新整理不會消失');
-                        } else {
-                            setSyncStatus('warn', '⚠️ 暫存成功，但目前預覽視窗限制重整後保存');
-                        }
-                    }
-
-                    requestForm.reset();
-                    triggerBurst(window.innerWidth / 2, window.innerHeight / 2);
-                } catch (err) {
-                    console.error('送出點歌失敗：', err);
-                    setSyncStatus('warn', '⚠️ 送出失敗，請檢查網路或部署權限後再試');
-                } finally {
-                    isSubmitting = false;
-                    requestSubmitBtn.disabled = false;
-                    requestSubmitBtn.textContent = '✨ 送出推薦歌單';
+                if (saved) {
+                    setSaveStatus('saved', '✅ 已成功儲存！重新整理也不會不見');
+                } else {
+                    setSaveStatus('warn', '⚠️ 暫時顯示中（預覽視窗限制存檔，下載開啟即可保存）');
                 }
+
+                requestForm.reset();
+                triggerBurst(window.innerWidth / 2, window.innerHeight / 2);
             });
 
             // ==========================================
-            // 12. 「千萬別按」隱藏彩蛋彈窗與 ESC 快捷鍵關閉
+            // 11. 「千萬別按」隱藏彩蛋彈窗與 ESC 快捷鍵關閉
             // ==========================================
             secretBtn.addEventListener('click', () => {
                 const luckyIndex = Math.floor(Math.random() * songs.length);
